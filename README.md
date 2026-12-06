@@ -18,7 +18,7 @@ La lógica de liga, partidos y economía está en Kotlin puro (`app/src/main/jav
 
 - Android Studio actual, capaz de abrir un proyecto con Android Gradle Plugin 9.5.
 - JDK 17 o superior. El JDK que trae Android Studio vale. En terminal también sirve un JDK 21.
-- Android SDK con la plataforma **API 37.2** (`platforms;android-37.2`) y build-tools 37. Android Studio la descarga al sincronizar si falta. Compose 1.13 pide como mínimo esa plataforma.
+- Android SDK con la plataforma **API 37** (`platforms;android-37`) y build-tools 37. Android Studio la descarga al sincronizar si falta.
 
 No hace falta tener Gradle instalado: el proyecto incluye el wrapper (`./gradlew`).
 
@@ -85,8 +85,8 @@ La app se llama **Patio Basket** y no pide internet.
 
 ## Versiones
 
-- Android Gradle Plugin 9.5.3
+- Android Gradle Plugin 9.3.0 (la 9.5 pide un Android Studio más nuevo)
 - Kotlin 2.5.0
-- Jetpack Compose (BOM 2026.12.00), Material 3
-- Gradle 9.9.3, vía el wrapper
-- `minSdk` 26, `compileSdk` 37.2, `targetSdk` 37
+- Jetpack Compose (BOM 2026.09.00, Compose 1.12.1), Material 3. Compose 1.13 pide `compileSdk` 37.1, y esa plataforma menor exige AGP 9.3.1 o superior.
+- Gradle 9.9.3, vía el wrapper (AGP 9.3 pide como mínimo Gradle 9.5)
+- `minSdk` 26, `compileSdk` 37, `targetSdk` 37

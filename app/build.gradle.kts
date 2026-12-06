@@ -8,11 +8,7 @@ plugins {
 
 android {
     namespace = "es.patio.basket"
-    compileSdk {
-        version = release(37) {
-            minorApiLevel = 2
-        }
-    }
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "es.patio.basket"
