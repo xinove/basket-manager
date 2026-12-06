@@ -1,17 +1,15 @@
 package es.patio.basket.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.filled.Groups
-import androidx.compose.material.icons.filled.SportsBasketball
-import androidx.compose.material.icons.filled.Storefront
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -19,29 +17,41 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.patio.basket.game.league.SeasonReport
 import es.patio.basket.game.league.UserMove
+import es.patio.basket.game.userClub
+import es.patio.basket.pixel.PixelGrid
+import es.patio.basket.pixel.argb
+import es.patio.basket.pixel.clubCrest
+import es.patio.basket.pixel.navInicio
+import es.patio.basket.pixel.navLiga
+import es.patio.basket.pixel.navMercado
+import es.patio.basket.pixel.navPlantilla
+import es.patio.basket.pixel.tintMarks
 import es.patio.basket.ui.home.HomeScreen
 import es.patio.basket.ui.league.LeagueScreen
 import es.patio.basket.ui.market.MarketScreen
+import es.patio.basket.ui.pixel.PixelImage
 import es.patio.basket.ui.roster.RosterScreen
 
-private enum class Destination(val label: String, val icon: ImageVector) {
-    INICIO("Inicio", Icons.Filled.SportsBasketball),
-    PLANTILLA("Plantilla", Icons.Filled.Groups),
-    LIGA("Liga", Icons.Filled.EmojiEvents),
-    MERCADO("Mercado", Icons.Filled.Storefront),
+private enum class Destination(val label: String, val icon: () -> PixelGrid) {
+    INICIO("Inicio", ::navInicio),
+    PLANTILLA("Plantilla", ::navPlantilla),
+    LIGA("Liga", ::navLiga),
+    MERCADO("Mercado", ::navMercado),
 }
 
 @Composable
@@ -54,15 +64,66 @@ fun PatioApp(viewModel: GameViewModel) {
     }
     var destinationName by rememberSaveable { mutableStateOf(Destination.INICIO.name) }
     val destination = Destination.valueOf(destinationName)
+    val club = world.userClub()
+    val crest = remember(club.id) { clubCrest(club.id) }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.surface)
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                PixelImage(
+                    grid = crest,
+                    modifier = Modifier.size(42.dp),
+                    contentDescription = "Escudo de ${club.shortName}",
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(text = club.shortName, style = MaterialTheme.typography.titleLarge)
+                    Text(
+                        text = club.city,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        text = "Caja",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        text = world.moneyEuros.toEuros(),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
+        },
         bottomBar = {
             NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
                 Destination.entries.forEach { item ->
+                    val selected = destination == item
                     NavigationBarItem(
-                        selected = destination == item,
+                        selected = selected,
                         onClick = { destinationName = item.name },
-                        icon = { Icon(item.icon, contentDescription = item.label) },
+                        icon = {
+                            val icon = remember(item, selected) {
+                                item.icon().tintMarks(
+                                    mark = if (selected) argb(26, 18, 8) else argb(244, 231, 200),
+                                    accent = if (selected) argb(26, 18, 8) else argb(255, 138, 31),
+                                )
+                            }
+                            PixelImage(
+                                grid = icon,
+                                modifier = Modifier.size(26.dp),
+                                contentDescription = item.label,
+                            )
+                        },
                         label = { Text(item.label) },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = MaterialTheme.colorScheme.onPrimary,
@@ -102,15 +163,17 @@ fun PatioApp(viewModel: GameViewModel) {
 @Composable
 private fun LoadingCourt() {
     Box(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xFF0B1220)),
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+            CircularProgressIndicator(color = Color(0xFFFF8A1F))
             Text(
                 text = "Preparando la pista…",
                 modifier = Modifier.padding(top = 16.dp),
-                color = MaterialTheme.colorScheme.onBackground,
+                color = Color(0xFFF4E7C8),
             )
         }
     }

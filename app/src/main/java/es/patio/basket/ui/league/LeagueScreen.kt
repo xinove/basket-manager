@@ -5,9 +5,11 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -30,10 +32,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import es.patio.basket.game.club
 import es.patio.basket.game.league.StandingRow
+import es.patio.basket.game.match.startingFive
 import es.patio.basket.game.league.standings
 import es.patio.basket.game.model.DefenseStyle
 import es.patio.basket.game.model.Fixture
 import es.patio.basket.game.model.KeyPlay
+import es.patio.basket.game.model.Player
 import es.patio.basket.game.model.Pace
 import es.patio.basket.game.model.Tactics
 import es.patio.basket.game.model.Tier
@@ -42,6 +46,12 @@ import es.patio.basket.game.nextRoundToPlay
 import es.patio.basket.game.playedFixtureIds
 import es.patio.basket.game.userClub
 import es.patio.basket.game.userTier
+import es.patio.basket.pixel.TeamPalettes
+import es.patio.basket.pixel.clubCrest
+import es.patio.basket.pixel.playerPortrait
+import es.patio.basket.ui.pixel.PixelImage
+import es.patio.basket.ui.pixel.asComposeColor
+import es.patio.basket.ui.theme.arcadeCard
 import es.patio.basket.ui.toOrdinalEs
 
 @Composable
@@ -87,6 +97,7 @@ fun LeagueScreen(
         }
 
         TacticsCard(tactics = user.tactics, onTactics = onTactics)
+        LineupCard(clubId = user.id, players = startingFive(user))
 
         val round = world.nextRoundToPlay()
         if (round != null) {
@@ -129,8 +140,7 @@ private fun TacticsCard(tactics: Tactics, onTactics: (Tactics) -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .background(MaterialTheme.colorScheme.surface)
+            .arcadeCard()
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -171,6 +181,60 @@ private fun TacticsCard(tactics: Tactics, onTactics: (Tactics) -> Unit) {
 }
 
 @Composable
+private fun LineupCard(clubId: String, players: List<Player>) {
+    val colors = remember(clubId) { TeamPalettes.of(clubId) }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .arcadeCard()
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(text = "Quinteto titular", style = MaterialTheme.typography.titleLarge)
+        Text(
+            text = "Sale el mejor de cada puesto. El rival también alinea el suyo.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            players.forEach { player ->
+                val portrait = remember(player.id, clubId) { playerPortrait(player.id, colors) }
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(52.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(colors.trim.asComposeColor().copy(alpha = 0.28f)),
+                    ) {
+                        PixelImage(
+                            grid = portrait,
+                            modifier = Modifier.fillMaxSize(),
+                            contentDescription = "Retrato de ${player.fullName}",
+                        )
+                    }
+                    Text(
+                        text = player.position.label,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Text(
+                        text = player.lastName,
+                        style = MaterialTheme.typography.labelSmall,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun ChipRow(label: String, chips: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(text = label, style = MaterialTheme.typography.labelLarge)
@@ -188,8 +252,7 @@ private fun StandingsTable(tier: Tier, rows: List<StandingRow>, userClubId: Stri
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .background(MaterialTheme.colorScheme.surface)
+            .arcadeCard()
             .padding(vertical = 8.dp),
     ) {
         Text(
@@ -203,9 +266,11 @@ private fun StandingsTable(tier: Tier, rows: List<StandingRow>, userClubId: Stri
             val highlight = row.clubId == userClubId
             StandingLine(
                 position = index + 1,
+                clubId = club.id,
                 name = club.shortName,
                 row = row,
                 highlight = highlight,
+                zebra = index % 2 == 1,
             )
         }
     }
@@ -234,25 +299,40 @@ private fun HeaderRow() {
 }
 
 @Composable
-private fun StandingLine(position: Int, name: String, row: StandingRow, highlight: Boolean) {
-    val background = if (highlight) {
-        MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
-    } else {
-        MaterialTheme.colorScheme.surface
+private fun StandingLine(
+    position: Int,
+    clubId: String,
+    name: String,
+    row: StandingRow,
+    highlight: Boolean,
+    zebra: Boolean,
+) {
+    val background = when {
+        highlight -> MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
+        zebra -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+        else -> MaterialTheme.colorScheme.surface
     }
+    val crest = remember(clubId) { clubCrest(clubId) }
     val diff = row.pointDifference
     val diffText = if (diff > 0) "+$diff" else diff.toString()
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .background(background)
-            .padding(horizontal = 12.dp, vertical = 6.dp),
+            .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Cell(position.toOrdinalEs(), 28.dp, bold = highlight)
+        Cell(position.toString(), 22.dp, bold = highlight)
+        PixelImage(
+            grid = crest,
+            modifier = Modifier.size(26.dp),
+            contentDescription = null,
+        )
         Text(
             text = name,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                .weight(1f)
+                .padding(start = 6.dp),
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = if (highlight) FontWeight.Bold else FontWeight.Normal,
             maxLines = 1,
@@ -286,8 +366,22 @@ private fun FixtureLine(fixture: Fixture, tier: Tier, userClubId: String, played
         "por jugar"
     }
     val marker = if (fixture.homeClubId == userClubId) "casa" else "fuera"
-    Text(
-        text = "J${fixture.round} · $marker · ${home.shortName} – ${away.shortName} · $score",
-        style = MaterialTheme.typography.bodyMedium,
-    )
+    val homeCrest = remember(home.id) { clubCrest(home.id) }
+    val awayCrest = remember(away.id) { clubCrest(away.id) }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(text = "J${fixture.round}", style = MaterialTheme.typography.labelLarge, modifier = Modifier.width(36.dp))
+        PixelImage(grid = homeCrest, modifier = Modifier.size(22.dp), contentDescription = null)
+        Text(
+            text = "${home.shortName} – ${away.shortName}",
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyMedium,
+            maxLines = 1,
+        )
+        PixelImage(grid = awayCrest, modifier = Modifier.size(22.dp), contentDescription = null)
+        Text(text = "$marker · $score", style = MaterialTheme.typography.bodySmall)
+    }
 }
