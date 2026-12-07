@@ -114,6 +114,8 @@ class GameViewModel(private val repository: GameRepository) : ViewModel() {
 
     fun markReportsRead() = update { GameActions.markReportsRead(it) }
 
+    fun dismissToast() = update { GameActions.dismissToast(it) }
+
     fun trade(userPlayerId: String, theirPlayerId: String, cash: Long) = update {
         GameActions.trade(it, userPlayerId, theirPlayerId, cash)
     }

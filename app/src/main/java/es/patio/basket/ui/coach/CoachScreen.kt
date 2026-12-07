@@ -26,6 +26,7 @@ fun CoachScreen(
     world: World,
     onLearn: (String) -> Unit,
     onAcceptJob: (String) -> Unit,
+    onProfile: () -> Unit,
     onBack: () -> Unit,
 ) {
     val coach = world.coach
@@ -38,6 +39,7 @@ fun CoachScreen(
     ) {
         TextButton(onClick = onBack) { Text("Volver") }
         Text(text = "Entrenador", style = MaterialTheme.typography.headlineMedium)
+        Button(onClick = onProfile) { Text("Perfil") }
         Text(text = coach.name, style = MaterialTheme.typography.titleLarge)
         Text(
             text = "Reputación ${coach.reputation} · Conocimiento ${coach.knowledge} · Temporadas ${coach.seasons}",

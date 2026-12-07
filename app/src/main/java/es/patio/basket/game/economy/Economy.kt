@@ -70,7 +70,7 @@ fun winBonus(tierIndex: Int): Long = Pyramid.profile(tierIndex).winBonus
 fun pavilionCapacity(level: Int): Int = 160 + level.coerceAtLeast(0) * 120
 
 fun fairTicket(tierIndex: Int, pavilionLevel: Int): Int {
-    val base = intArrayOf(18, 12, 8, 6, 4, 3)[tierIndex.coerceIn(0, 5)]
+    val base = intArrayOf(28, 22, 16, 12, 10, 8)[tierIndex.coerceIn(0, 5)]
     return base + pavilionLevel.coerceAtLeast(0)
 }
 

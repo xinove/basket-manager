@@ -62,6 +62,31 @@ class InicioSmallScreenshotTest {
         }
         val bitmap = rule.onRoot().captureToImage().asAndroidBitmap()
         write("inicio-720x1280", bitmap)
+        rule.onNodeWithText("JUGAR JORNADA", substring = true).performClick()
+        rule.waitUntil(timeoutMillis = 8_000) {
+            rule.onAllNodesWithText("CONTINUAR").fetchSemanticsNodes().isNotEmpty()
+        }
+        write("resultado-720x1280", rule.onRoot().captureToImage().asAndroidBitmap())
+    }
+}
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [33], qualifiers = "w411dp-h914dp-420dpi")
+class ResultadoScreenshotTest {
+    @get:Rule
+    val rule = createAndroidComposeRule<MainActivity>()
+
+    @Test
+    fun resultado() {
+        rule.waitUntil(timeoutMillis = 8_000) {
+            rule.onAllNodesWithText("JUGAR JORNADA", substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onNodeWithText("JUGAR JORNADA", substring = true).performClick()
+        rule.waitUntil(timeoutMillis = 8_000) {
+            rule.onAllNodesWithText("CONTINUAR").fetchSemanticsNodes().isNotEmpty()
+        }
+        write("resultado-1080x2400", rule.onRoot().captureToImage().asAndroidBitmap())
     }
 }
 

@@ -1,6 +1,7 @@
 package es.patio.basket.ui.status
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,7 +40,7 @@ private val Label = TextStyle(fontSize = 11.sp, lineHeight = 13.sp, color = Colo
 private val Navy = Color(0xFF0E1A33)
 
 @Composable
-fun StatusStrip(world: World, onInbox: () -> Unit, modifier: Modifier = Modifier) {
+fun StatusStrip(world: World, onInbox: () -> Unit, onProfile: () -> Unit = {}, modifier: Modifier = Modifier) {
     val club = world.userClub()
     val tier = world.userTier()
     val position = standings(tier).indexOfFirst { it.clubId == club.id } + 1
@@ -71,7 +72,7 @@ fun StatusStrip(world: World, onInbox: () -> Unit, modifier: Modifier = Modifier
         ) {
             Stat(R.drawable.ic_status_shield, tier.name, "${position}º", Modifier.weight(1.6f))
             Stat(R.drawable.ic_status_heart, "Afición", club.fans.toString())
-            Stat(R.drawable.ic_status_star, "Rep", world.coach.reputation.toString())
+            Stat(R.drawable.ic_status_star, "Rep", world.coach.reputation.toString(), Modifier.clickable(onClick = onProfile))
         }
     }
 }

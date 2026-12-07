@@ -1,6 +1,7 @@
 package es.patio.basket.game.league
 
 import es.patio.basket.game.calendar.CalendarGenerator
+import es.patio.basket.game.career.ageClub
 import es.patio.basket.game.coach.CoachCareer
 import es.patio.basket.game.coach.SkillTree
 import es.patio.basket.game.facilities.facilityLevel
@@ -10,6 +11,7 @@ import es.patio.basket.game.model.DefenseStyle
 import es.patio.basket.game.model.KeyPlay
 import es.patio.basket.game.model.Pace
 import es.patio.basket.game.model.Player
+import es.patio.basket.game.model.RetirementNote
 import es.patio.basket.game.model.Position
 import es.patio.basket.game.model.Tactics
 import es.patio.basket.game.model.Tier
@@ -72,12 +74,14 @@ object Season {
         val usedNames = world.tiers
             .flatMap { tier -> tier.clubs.flatMap { club -> club.players.map { it.fullName } } }
             .toMutableSet()
+        val retired = mutableListOf<RetirementNote>()
+        val debut = booleanArrayOf(false)
         val renewed = tiers.mapIndexed { index, tier ->
             val clubs = nextClubs[index].map { club ->
                 val isUser = club.id == world.userClubId
                 val growth = (if (isUser) SkillTree.growthBias(world.coach) else 0.08) +
                     club.facilityLevel("gimnasio") * 0.06
-                develop(club, index, random, usedNames, growth, isUser).copy(
+                develop(club, index, random, usedNames, growth, isUser, world.seasonYear, retired, debut).copy(
                     tactics = if (isUser) club.tactics else randomTactics(random),
                 )
             }
@@ -87,14 +91,22 @@ object Season {
                 results = emptyList(),
             )
         }
-        val advanced = world.copy(
-            seasonYear = world.seasonYear + 1,
-            tiers = renewed,
-            seasonStarted = false,
-            auctions = emptyList(),
-            marketStamp = "",
+        val advanced = es.patio.basket.game.career.Retirement.refillFreeAgents(
+            world.copy(
+                seasonYear = world.seasonYear + 1,
+                tiers = renewed,
+                seasonStarted = false,
+                auctions = emptyList(),
+                marketStamp = "",
+                retirements = (retired + world.retirements).take(40),
+            ),
         )
-        val reviewed = CoachCareer.review(advanced, report.userPosition, report.userMoved, random)
+        val reviewedBase = CoachCareer.review(advanced, report.userPosition, report.userMoved, random)
+        val reviewed = if (debut[0]) {
+            reviewedBase.copy(coach = reviewedBase.coach.copy(youthDebut = true))
+        } else {
+            reviewedBase
+        }
         val grant = Pyramid.profile(reviewed.userTier().index).facilityGrant
         val promoted = report.userMoved == UserMove.ASCENSO
         return SeasonClose(
@@ -176,48 +188,14 @@ object Season {
         usedNames: MutableSet<String>,
         growth: Double,
         isUser: Boolean,
+        year: Int,
+        retired: MutableList<RetirementNote>,
+        debut: BooleanArray,
     ): Club {
-        val aged = club.players.map { player ->
-            val age = player.age + 1
-            if (age >= 38) {
-                youth(club.id, player.position, tierIndex, random, usedNames, club.facilityLevel("cantera"))
-            } else {
-                val gap = player.potential - overallOf(player)
-                val bias = when {
-                    age <= 23 -> 0.55 + growth + if (gap > 0) 0.15 else 0.0
-                    age >= 32 -> -0.42
-                    else -> 0.05 + growth / 3
-                }
-                val years = (player.contractYears - 1).coerceAtLeast(1)
-                withMarket(
-                    player.copy(
-                        age = age,
-                        contractYears = years,
-                        shooting = drift(player.shooting, bias, random),
-                        playmaking = drift(player.playmaking, bias, random),
-                        defense = drift(player.defense, bias, random),
-                        rebounding = drift(player.rebounding, bias, random),
-                        athleticism = drift(player.athleticism, bias, random),
-                        fitness = 100,
-                        injuryMatchdays = 0,
-                        injuryKind = null,
-                        suspendedMatchdays = 0,
-                        resting = false,
-                        minutesLast = 0,
-                        formTrend = 0,
-                    ),
-                    tierIndex,
-                )
-            }
-        }.toMutableList()
-        val arrivals = if (isUser && club.facilityLevel("cantera") >= 2) 2 else 1
-        repeat(arrivals) {
-            if (aged.size < Pyramid.MAX_SQUAD) {
-                val spot = Position.entries[random.nextInt(Position.entries.size)]
-                aged += youth(club.id, spot, tierIndex, random, usedNames, club.facilityLevel("cantera"))
-            }
-        }
-        return club.copy(players = aged)
+        val aged = ageClub(club, tierIndex, random, usedNames, growth, isUser, year, ::youth)
+        retired += aged.retired
+        if (aged.youthDebut) debut[0] = true
+        return aged.club
     }
 
     private fun drift(value: Int, bias: Double, random: Random): Int {

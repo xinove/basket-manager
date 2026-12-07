@@ -1,6 +1,7 @@
 package es.patio.basket.game.coach
 
 import es.patio.basket.game.clubById
+import es.patio.basket.game.career.CareerProgress
 import es.patio.basket.game.league.Pyramid
 import es.patio.basket.game.league.UserMove
 import es.patio.basket.game.model.BoardDeal
@@ -74,10 +75,16 @@ object CoachCareer {
         }
         if (fired) reputation -= 10
         val paid = settlePay(world.coach, met, world.board.confidence)
-        val coach = paid.copy(
+        val newTier = world.userTier().index
+        val oldTier = when (moved) {
+            UserMove.ASCENSO -> (newTier + 1).coerceAtMost(5)
+            UserMove.DESCENSO -> (newTier - 1).coerceAtLeast(0)
+            UserMove.PERMANENCIA -> newTier
+        }
+        val progressed = CareerProgress.recordSeason(paid, moved, position, newTier, oldTier, fired)
+        val coach = progressed.copy(
             reputation = reputation.coerceIn(0, 100),
             knowledge = knowledge,
-            xp = world.coach.xp + knowledge,
             seasons = world.coach.seasons + 1,
         )
         val fans = (world.userClub().fans + if (moved == UserMove.ASCENSO) 10 else if (moved == UserMove.DESCENSO) -8 else 0)
@@ -127,6 +134,8 @@ object CoachCareer {
             coach = world.coach.copy(
                 salaryPerSeason = offer.salaryPerSeason,
                 contractYears = offer.years,
+                clubsCoached = world.coach.clubsCoached + 1,
+                survivedFiring = world.coach.survivedFiring || world.mustTakeJob,
             ),
             board = BoardDeal(
                 yearsLeft = offer.years,

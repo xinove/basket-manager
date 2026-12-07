@@ -59,6 +59,7 @@ private enum class Destination(val label: String, val icon: Int, val iconOff: In
     INSTALACIONES("Obras", R.drawable.ic_nav_instalaciones, R.drawable.ic_nav_instalaciones),
     ENTRENADOR("Míster", R.drawable.ic_nav_entrenador, R.drawable.ic_nav_entrenador),
     BANDEJA("Bandeja", 0, 0),
+    PERFIL("Perfil", 0, 0),
 }
 
 @Composable
@@ -80,6 +81,7 @@ fun PatioApp(viewModel: GameViewModel) {
             StatusStrip(
                 world = world,
                 onInbox = { destinationName = Destination.BANDEJA.name },
+                onProfile = { destinationName = Destination.PERFIL.name },
                 modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars),
             )
         },
@@ -139,6 +141,7 @@ fun PatioApp(viewModel: GameViewModel) {
                     onTap = viewModel::tap,
                     onPlay = viewModel::playRound,
                     onCloseSeason = viewModel::closeSeason,
+                    onTicket = viewModel::setTicket,
                 )
                 Destination.PLANTILLA -> RosterScreen(
                     world = world,
@@ -175,7 +178,12 @@ fun PatioApp(viewModel: GameViewModel) {
                     world = world,
                     onLearn = viewModel::learn,
                     onAcceptJob = viewModel::acceptJob,
+                    onProfile = { destinationName = Destination.PERFIL.name },
                     onBack = { destinationName = Destination.INICIO.name },
+                )
+                Destination.PERFIL -> es.patio.basket.ui.coach.ProfileScreen(
+                    world = world,
+                    onBack = { destinationName = Destination.ENTRENADOR.name },
                 )
                 Destination.BANDEJA -> InboxScreen(
                     world = world,
@@ -194,7 +202,25 @@ fun PatioApp(viewModel: GameViewModel) {
     }
     }
     world.lastLedger?.let { ledger ->
-        MatchdayDialog(ledger, onDismiss = viewModel::dismissLedger)
+        es.patio.basket.ui.result.MatchResultScreen(
+            world = world,
+            ledger = ledger,
+            onDismiss = viewModel::dismissLedger,
+            onTicket = viewModel::setTicket,
+        )
+    }
+    world.toast?.let { text ->
+        Box(Modifier.fillMaxSize().padding(top = 80.dp), contentAlignment = Alignment.TopCenter) {
+            Text(
+                text,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(Color(0xFFE07020))
+                    .clickable { viewModel.dismissToast() }
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                color = Color(0xFF1A1208),
+            )
+        }
     }
     state.seasonReport?.let { report ->
         SeasonDialog(report = report, onDismiss = viewModel::dismissReport)
@@ -224,39 +250,6 @@ fun PatioApp(viewModel: GameViewModel) {
             },
         )
     }
-}
-
-@Composable
-private fun MatchdayDialog(ledger: es.patio.basket.game.model.MatchdayLedger, onDismiss: () -> Unit) {
-    val score = if (ledger.atHome) {
-        "${ledger.pointsFor}–${ledger.pointsAgainst}"
-    } else {
-        "${ledger.pointsAgainst}–${ledger.pointsFor}"
-    }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Seguir") } },
-        title = { Text(if (ledger.won) "Victoria" else "Derrota") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("${if (ledger.atHome) "Casa" else "Fuera"} vs ${ledger.opponent}")
-                Text("Marcador $score", style = MaterialTheme.typography.titleLarge)
-                Text("Entradas ${ledger.ticketPrice} € · ${ledger.attendance}/${ledger.capacity}")
-                Text("Taquilla ${ledger.tickets.toEuros()}")
-                Text("Tienda ${ledger.merch.toEuros()}")
-                Text("Prima ${ledger.prize.toEuros()}")
-                Text("Patrocinio ${ledger.sponsor.toEuros()}")
-                Text("Fichas −${ledger.wages.toEuros()}")
-                Text("Viaje −${ledger.travel.toEuros()}")
-                Text("Mantenimiento −${ledger.upkeep.toEuros()}")
-                Text(
-                    "Balance ${ledger.net.toEuros()}",
-                    color = MaterialTheme.colorScheme.primary,
-                    style = MaterialTheme.typography.titleMedium,
-                )
-            }
-        },
-    )
 }
 
 @Composable

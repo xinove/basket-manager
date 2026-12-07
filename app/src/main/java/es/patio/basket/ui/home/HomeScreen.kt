@@ -84,6 +84,7 @@ fun HomeScreen(
     onTap: () -> Unit,
     onPlay: () -> Unit,
     onCloseSeason: () -> Unit,
+    onTicket: (Int) -> Unit,
 ) {
     val club = world.userClub()
     val tier = world.userTier()
@@ -99,23 +100,16 @@ fun HomeScreen(
     val score = lineupScore(world.userClub())
     val fixture = world.nextUserFixture()
     val round = world.nextRoundToPlay()
+    Column(Modifier.fillMaxSize()) {
     Column(
         modifier = Modifier
-            .fillMaxSize()
+            .weight(1f)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 12.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        ClubShield(club.shortName, crest, Modifier.size(132.dp))
-        Text(
-            "+${perTap.toEuros()}",
-            color = Color(0xFFFFC44D),
-            fontFamily = Pixel,
-            fontSize = 20.sp,
-            textAlign = TextAlign.Center,
-        )
-        Sparkles()
+        ClubShield(club.shortName, crest, Modifier.size(112.dp))
         TapBall(amount = perTap, onTap = onTap)
         Column(
             Modifier
@@ -155,7 +149,7 @@ fun HomeScreen(
                             Box(
                                 Modifier
                                     .fillMaxWidth()
-                                    .height(64.dp)
+                                    .height(56.dp)
                                     .clip(RoundedCornerShape(4.dp))
                                     .background(Color(0xFF1A2C4E)),
                             ) {
@@ -211,12 +205,15 @@ fun HomeScreen(
                     PixelImage(opponentCrest, Modifier.padding(horizontal = 10.dp).size(48.dp), opponent.shortName)
                     Text(opponent.shortName, color = Ink, fontFamily = Pixel, fontSize = 20.sp, textAlign = TextAlign.Center)
                 }
+                TicketStepper(world, onTicket, light = true)
             }
         }
+    }
         if (round != null) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 8.dp)
                     .height(64.dp)
                     .clip(RoundedCornerShape(8.dp))
                     .background(Color(0xFF8A3A08))

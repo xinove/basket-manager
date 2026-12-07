@@ -21,6 +21,23 @@ data class Coach(
     val salaryPerSeason: Long = 4_200,
     val contractYears: Int = 2,
     val personalEuros: Long = 800,
+    val matches: Int = 0,
+    val wins: Int = 0,
+    val promotions: Int = 0,
+    val titles: Int = 0,
+    val taps: Long = 0,
+    val bestLineup: Int = 0,
+    val leaguesPlayed: Int = 0,
+    val clubsCoached: Int = 1,
+    val firings: Int = 0,
+    val survivedFiring: Boolean = false,
+    val starSigned: Boolean = false,
+    val auctionWon: Boolean = false,
+    val bigSale: Boolean = false,
+    val youthDebut: Boolean = false,
+    val reachedMagna: Boolean = false,
+    val championTiers: Set<Int> = emptySet(),
+    val logros: Set<String> = emptySet(),
 )
 
 @Serializable
