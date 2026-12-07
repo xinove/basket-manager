@@ -5,9 +5,11 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -26,9 +28,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import es.patio.basket.game.club
+import es.patio.basket.game.club.Crests
 import es.patio.basket.game.league.StandingRow
 import es.patio.basket.game.league.standings
 import es.patio.basket.game.model.DefenseStyle
@@ -42,6 +46,7 @@ import es.patio.basket.game.nextRoundToPlay
 import es.patio.basket.game.playedFixtureIds
 import es.patio.basket.game.userClub
 import es.patio.basket.game.userTier
+import es.patio.basket.ui.club.ClubCrest
 import es.patio.basket.ui.toOrdinalEs
 
 @Composable
@@ -204,6 +209,8 @@ private fun StandingsTable(tier: Tier, rows: List<StandingRow>, userClubId: Stri
             StandingLine(
                 position = index + 1,
                 name = club.shortName,
+                crestId = club.crestId,
+                clubId = club.id,
                 row = row,
                 highlight = highlight,
             )
@@ -220,6 +227,7 @@ private fun HeaderRow() {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Cell("#", 28.dp, bold = true)
+        Spacer(Modifier.width(22.dp))
         Text(
             text = "Equipo",
             modifier = Modifier.weight(1f),
@@ -234,7 +242,14 @@ private fun HeaderRow() {
 }
 
 @Composable
-private fun StandingLine(position: Int, name: String, row: StandingRow, highlight: Boolean) {
+private fun StandingLine(
+    position: Int,
+    name: String,
+    crestId: String,
+    clubId: String,
+    row: StandingRow,
+    highlight: Boolean,
+) {
     val background = if (highlight) {
         MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
     } else {
@@ -250,12 +265,19 @@ private fun StandingLine(position: Int, name: String, row: StandingRow, highligh
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Cell(position.toOrdinalEs(), 28.dp, bold = highlight)
+        ClubCrest(
+            crest = Crests.resolve(crestId, clubId),
+            modifier = Modifier.size(22.dp),
+        )
         Text(
             text = name,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                .weight(1f)
+                .padding(start = 6.dp),
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = if (highlight) FontWeight.Bold else FontWeight.Normal,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
         Cell(row.wins.toString(), 28.dp, bold = highlight)
         Cell(row.losses.toString(), 28.dp, bold = highlight)

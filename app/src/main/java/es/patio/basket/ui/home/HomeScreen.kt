@@ -6,7 +6,6 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -17,6 +16,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -24,6 +24,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
@@ -31,81 +32,106 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import es.patio.basket.game.club
-import es.patio.basket.game.economy.eurosPerTap
-import es.patio.basket.game.league.standings
+import es.patio.basket.R
+import es.patio.basket.game.club.ClubLevel
+import es.patio.basket.game.club.Crests
+import es.patio.basket.game.club.IdleIncome
+import es.patio.basket.game.club.Pavilion
+import es.patio.basket.game.club.PlayerRanks
+import es.patio.basket.game.club.incomePerTap
 import es.patio.basket.game.model.World
-import es.patio.basket.game.nextUserFixture
 import es.patio.basket.game.userClub
 import es.patio.basket.game.userTier
+import es.patio.basket.ui.club.ClubCrest
+import es.patio.basket.ui.club.ClubLevelBar
 import es.patio.basket.ui.toEuros
-import es.patio.basket.ui.toOrdinalEs
 
 @Composable
-fun HomeScreen(world: World, onTap: () -> Unit) {
+fun HomeScreen(
+    world: World,
+    onTap: () -> Unit,
+    onOpenClub: () -> Unit,
+    onOpenRoster: () -> Unit,
+) {
     val club = world.userClub()
     val tier = world.userTier()
-    val table = standings(tier)
-    val row = table.first { it.clubId == club.id }
-    val position = table.indexOfFirst { it.clubId == club.id } + 1
-    val perTap = eurosPerTap(club.players)
-    val fixture = world.nextUserFixture()
+    val perTap = incomePerTap(world)
+    val crest = Crests.resolve(club.crestId, club.id)
+    val pavilion = Pavilion.steps[world.progress.pavilionLevel]
+    val squadRank = PlayerRanks.squadRank(club.players)
+    val level = ClubLevel.of(world.progress.xp)
+    val nextXp = ClubLevel.nextStart(world.progress.xp)
+    val xpLeft = if (nextXp == null) null else (nextXp - world.progress.xp).coerceAtLeast(0)
+    val perMinute = IdleIncome.perMinute(perTap)
     val scroll = rememberScrollState()
+    val cardShape = RoundedCornerShape(16.dp)
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(scroll)
-            .padding(horizontal = 20.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+            .padding(horizontal = 20.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ClubCrest(crest = crest, modifier = Modifier.size(64.dp))
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(text = club.name, style = MaterialTheme.typography.headlineMedium, maxLines = 2)
+                Text(
+                    text = "${club.city} · ${tier.name}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(cardShape)
+                .background(MaterialTheme.colorScheme.surface)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            ClubLevelBar(xp = world.progress.xp)
             Text(
-                text = "Temporada ${world.seasonYear} · Presidencia de Jesús",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            Text(text = club.name, style = MaterialTheme.typography.headlineLarge)
-            Text(
-                text = "${club.city} · ${tier.name}",
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                text = if (row.played == 0) {
-                    "La liga todavía no ha empezado"
+                text = if (xpLeft == null) {
+                    "Nivel máximo."
                 } else {
-                    "${position.toOrdinalEs()} · ${row.wins} victorias y ${row.losses} derrotas · ${tableZone(position, table.size, tier.index, world.tiers.size)}"
+                    "Faltan $xpLeft para el nivel ${level + 1}. 1 por toque, o 1 cada 8 s en segundo plano."
                 },
                 style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
 
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp))
+                .clip(cardShape)
                 .background(MaterialTheme.colorScheme.surface)
-                .padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                text = "Caja del club",
+                text = "Caja",
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -113,62 +139,85 @@ fun HomeScreen(world: World, onTap: () -> Unit) {
                 text = world.moneyEuros.toEuros(),
                 style = MaterialTheme.typography.headlineLarge,
                 color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
             )
-            Text(
-                text = "Cada toque suma ${perTap.toEuros()}. La plantilla empuja ese ingreso.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                StatChip(label = "Por toque", value = perTap.toEuros(), modifier = Modifier.weight(1f))
+                StatChip(
+                    label = "En segundo plano",
+                    value = "${perMinute.toEuros()}/min",
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
 
         TapButton(
             amount = perTap,
             onTap = onTap,
-            modifier = Modifier
-                .align(Alignment.CenterHorizontally)
-                .padding(vertical = 8.dp),
+            modifier = Modifier.align(Alignment.CenterHorizontally),
         )
 
-        if (fixture != null) {
-            val atHome = fixture.homeClubId == club.id
-            val opponentId = if (atHome) fixture.awayClubId else fixture.homeClubId
-            val opponent = tier.club(opponentId)
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    text = "Próximo partido · Jornada ${fixture.round}",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                Text(
-                    text = if (atHome) "En casa contra ${opponent.name}" else "A domicilio contra ${opponent.name}",
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Text(
-                    text = "El ritmo, la defensa y la jugada se eligen en Liga.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        } else {
-            Text(
-                text = "Temporada terminada. En Liga puedes cerrarla y aplicar ascensos y descensos.",
-                style = MaterialTheme.typography.bodyLarge,
-            )
-        }
+        ShortcutCard(
+            title = "Casa del club",
+            headline = pavilion.name,
+            detail = "Rango de plantilla $squadRank. Aquí se abre el pabellón y la publicidad.",
+            onClick = onOpenClub,
+        )
+        ShortcutCard(
+            title = "Plantilla",
+            headline = "Rango $squadRank",
+            detail = "Sube jugadores de Cantera a Leyenda. Eso abre el pabellón y la publicidad.",
+            onClick = onOpenRoster,
+        )
     }
 }
 
-private fun tableZone(position: Int, teams: Int, tierIndex: Int, tierCount: Int): String = when {
-    tierIndex > 0 && position <= 2 -> "puesto de ascenso"
-    tierIndex < tierCount - 1 && position > teams - 2 -> "puesto de descenso"
-    else -> "zona media"
+@Composable
+private fun StatChip(label: String, value: String, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleMedium,
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
+private fun ShortcutCard(title: String, headline: String, detail: String, onClick: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surface)
+            .clickable(onClick = onClick)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        Text(text = headline, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+        Text(
+            text = detail,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 }
 
 @Composable
@@ -181,96 +230,75 @@ private fun TapButton(amount: Long, onTap: () -> Unit, modifier: Modifier = Modi
         animationSpec = spring(stiffness = Spring.StiffnessMedium),
         label = "balon",
     )
-    val floaters = remember { mutableStateListOf<Int>() }
-    var nextId by remember { mutableIntStateOf(0) }
+    var tokenId by remember { mutableIntStateOf(0) }
+    var showToken by remember { mutableIntStateOf(0) }
 
-    Box(modifier = modifier, contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(
-                modifier = Modifier
-                    .size(188.dp)
-                    .scale(scale)
-                    .clip(CircleShape)
-                    .clickable(
-                        interactionSource = interaction,
-                        indication = ripple(bounded = false, radius = 110.dp, color = Color(0xFFF5A524)),
-                        onClick = {
-                            view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-                            onTap()
-                            floaters += nextId
-                            nextId += 1
-                        },
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                Basketball(Modifier.fillMaxSize())
-                Text(
-                    text = "TOCA",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Black,
-                    color = Color(0xFF2A1800),
+    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            modifier = Modifier
+                .height(36.dp)
+                .fillMaxWidth()
+                .clipToBounds(),
+            contentAlignment = Alignment.BottomCenter,
+        ) {
+            if (showToken != 0) {
+                MoneyFloater(
+                    key = showToken,
+                    amount = amount,
+                    onDone = { showToken = 0 },
                 )
             }
-            Text(
-                text = "El balón mete dinero en caja",
-                modifier = Modifier.padding(top = 10.dp),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
+        }
+        Box(
+            modifier = Modifier
+                .size(148.dp)
+                .scale(scale)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primary)
+                .clickable(
+                    interactionSource = interaction,
+                    indication = ripple(color = MaterialTheme.colorScheme.onPrimary),
+                    onClick = {
+                        view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                        onTap()
+                        tokenId += 1
+                        showToken = tokenId
+                    },
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_fa_basketball),
+                contentDescription = "Tocar el balón",
+                modifier = Modifier.size(84.dp),
+                tint = MaterialTheme.colorScheme.onPrimary,
             )
         }
-        Row(modifier = Modifier.align(Alignment.TopCenter)) {
-            floaters.forEach { id ->
-                MoneyFloater(amount = amount, onDone = { floaters.remove(id) })
-            }
-        }
+        Text(
+            text = "Toca para ingresar",
+            modifier = Modifier.padding(top = 8.dp),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
 @Composable
-private fun MoneyFloater(amount: Long, onDone: () -> Unit) {
-    val progress = remember { Animatable(0f) }
-    LaunchedEffect(Unit) {
+private fun MoneyFloater(key: Int, amount: Long, onDone: () -> Unit) {
+    val progress = remember(key) { Animatable(0f) }
+    LaunchedEffect(key) {
         progress.animateTo(1f, tween(durationMillis = 700))
         onDone()
     }
     Text(
         text = "+${amount.toEuros()}",
-        modifier = Modifier.offset(y = (-28 - 48 * progress.value).dp),
+        modifier = Modifier
+            .offset(y = (-32f * progress.value).dp)
+            .alpha(1f - progress.value),
         color = MaterialTheme.colorScheme.primary,
         fontWeight = FontWeight.Bold,
         style = MaterialTheme.typography.titleMedium,
+        maxLines = 1,
     )
-}
-
-@Composable
-private fun Basketball(modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier.padding(12.dp)) {
-        val radius = size.minDimension / 2f
-        val center = Offset(size.width / 2f, size.height / 2f)
-        drawCircle(color = Color(0xFFE86A17), radius = radius, center = center)
-        val stroke = Stroke(width = radius * 0.045f)
-        val ink = Color(0xFF2A1800)
-        drawCircle(color = ink, radius = radius, center = center, style = stroke)
-        drawLine(ink, Offset(center.x - radius, center.y), Offset(center.x + radius, center.y), strokeWidth = radius * 0.04f)
-        drawLine(ink, Offset(center.x, center.y - radius), Offset(center.x, center.y + radius), strokeWidth = radius * 0.04f)
-        drawArc(
-            color = ink,
-            startAngle = -70f,
-            sweepAngle = 140f,
-            useCenter = false,
-            topLeft = Offset(center.x - radius * 0.72f, center.y - radius * 0.95f),
-            size = Size(radius * 1.15f, radius * 1.9f),
-            style = stroke,
-        )
-        drawArc(
-            color = ink,
-            startAngle = 110f,
-            sweepAngle = 140f,
-            useCenter = false,
-            topLeft = Offset(center.x - radius * 0.42f, center.y - radius * 0.95f),
-            size = Size(radius * 1.15f, radius * 1.9f),
-            style = stroke,
-        )
-    }
 }

@@ -53,6 +53,7 @@ data class Player(
     val athleticism: Int,
     val valueEuros: Long,
     val salaryEuros: Long,
+    val rank: Int = 1,
 ) {
     val fullName: String get() = "$firstName $lastName"
 }
@@ -65,6 +66,15 @@ data class Club(
     val city: String,
     val players: List<Player>,
     val tactics: Tactics = Tactics(),
+    val crestId: String = "",
+)
+
+@Serializable
+data class ClubProgress(
+    val xp: Int = 0,
+    val pavilionLevel: Int = 0,
+    val lockerLevel: Int = 0,
+    val sponsorId: String = "",
 )
 
 @Serializable
@@ -97,4 +107,7 @@ data class World(
     val moneyEuros: Long,
     val userClubId: String,
     val tiers: List<Tier>,
+    val progress: ClubProgress = ClubProgress(),
+    val crestChosen: Boolean = false,
+    val lastActiveAtEpochMs: Long = 0L,
 )

@@ -1,6 +1,7 @@
 package es.patio.basket.game.world
 
 import es.patio.basket.game.calendar.CalendarGenerator
+import es.patio.basket.game.club.Crests
 import es.patio.basket.game.model.Club
 import es.patio.basket.game.model.DefenseStyle
 import es.patio.basket.game.model.KeyPlay
@@ -101,6 +102,7 @@ object WorldGenerator {
             city = town,
             players = squad(id, band.first, band.last, random, usedNames),
             tactics = randomTactics(random),
+            crestId = Crests.forClub(id).id,
         )
     }
 

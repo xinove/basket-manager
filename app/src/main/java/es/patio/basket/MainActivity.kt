@@ -15,8 +15,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(0xFF10211C.toInt()),
-            navigationBarStyle = SystemBarStyle.dark(0xFF10211C.toInt()),
+            statusBarStyle = SystemBarStyle.dark(0xFF12110F.toInt()),
+            navigationBarStyle = SystemBarStyle.dark(0xFF12110F.toInt()),
         )
         val repository = GameRepository.from(applicationContext)
         setContent {
