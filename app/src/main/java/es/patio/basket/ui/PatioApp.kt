@@ -41,17 +41,21 @@ import es.patio.basket.pixel.navLiga
 import es.patio.basket.pixel.navMercado
 import es.patio.basket.pixel.navPlantilla
 import es.patio.basket.pixel.tintMarks
+import es.patio.basket.ui.coach.CoachScreen
+import es.patio.basket.ui.facilities.FacilitiesScreen
 import es.patio.basket.ui.home.HomeScreen
 import es.patio.basket.ui.league.LeagueScreen
 import es.patio.basket.ui.market.MarketScreen
 import es.patio.basket.ui.pixel.PixelImage
 import es.patio.basket.ui.roster.RosterScreen
 
-private enum class Destination(val label: String, val icon: () -> PixelGrid) {
+private enum class Destination(val label: String, val icon: (() -> PixelGrid)?) {
     INICIO("Inicio", ::navInicio),
     PLANTILLA("Plantilla", ::navPlantilla),
     LIGA("Liga", ::navLiga),
     MERCADO("Mercado", ::navMercado),
+    INSTALACIONES("Instalaciones", null),
+    ENTRENADOR("Entrenador", null),
 }
 
 @Composable
@@ -92,7 +96,7 @@ fun PatioApp(viewModel: GameViewModel) {
                 }
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
-                        text = "Caja",
+                        text = "Presupuesto",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -106,14 +110,14 @@ fun PatioApp(viewModel: GameViewModel) {
         },
         bottomBar = {
             NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-                Destination.entries.forEach { item ->
+                listOf(Destination.INICIO, Destination.PLANTILLA, Destination.LIGA, Destination.MERCADO).forEach { item ->
                     val selected = destination == item
                     NavigationBarItem(
                         selected = selected,
                         onClick = { destinationName = item.name },
                         icon = {
                             val icon = remember(item, selected) {
-                                item.icon().tintMarks(
+                                item.icon!!().tintMarks(
                                     mark = if (selected) argb(26, 18, 8) else argb(244, 231, 200),
                                     accent = if (selected) argb(26, 18, 8) else argb(255, 138, 31),
                                 )
@@ -143,7 +147,12 @@ fun PatioApp(viewModel: GameViewModel) {
                 .padding(padding),
         ) {
             when (destination) {
-                Destination.INICIO -> HomeScreen(world = world, onTap = viewModel::tap)
+                Destination.INICIO -> HomeScreen(
+                    world = world,
+                    onTap = viewModel::tap,
+                    onFacilities = { destinationName = Destination.INSTALACIONES.name },
+                    onCoach = { destinationName = Destination.ENTRENADOR.name },
+                )
                 Destination.PLANTILLA -> RosterScreen(world = world)
                 Destination.LIGA -> LeagueScreen(
                     world = world,
@@ -151,12 +160,57 @@ fun PatioApp(viewModel: GameViewModel) {
                     onCloseSeason = viewModel::closeSeason,
                     onTactics = viewModel::setTactics,
                 )
-                Destination.MERCADO -> MarketScreen(world = world)
+                Destination.MERCADO -> MarketScreen(
+                    world = world,
+                    onBid = viewModel::bid,
+                    onBuy = viewModel::buy,
+                    onSignFree = viewModel::signFree,
+                    onAcceptOffer = viewModel::acceptOffer,
+                    onRejectOffer = viewModel::rejectOffer,
+                    onCounter = viewModel::counterOffer,
+                    onTrade = viewModel::trade,
+                )
+                Destination.INSTALACIONES -> FacilitiesScreen(
+                    world = world,
+                    onUpgrade = viewModel::upgrade,
+                    onBack = { destinationName = Destination.INICIO.name },
+                )
+                Destination.ENTRENADOR -> CoachScreen(
+                    world = world,
+                    onLearn = viewModel::learn,
+                    onAcceptJob = viewModel::acceptJob,
+                    onBack = { destinationName = Destination.INICIO.name },
+                )
             }
         }
     }
     state.seasonReport?.let { report ->
         SeasonDialog(report = report, onDismiss = viewModel::dismissReport)
+    }
+    state.notice?.let { text ->
+        AlertDialog(
+            onDismissRequest = viewModel::dismissNotice,
+            confirmButton = { TextButton(onClick = viewModel::dismissNotice) { Text("Empezar") } },
+            title = { Text("Nueva partida") },
+            text = { Text(text) },
+        )
+    }
+    if (world.mustTakeJob) {
+        AlertDialog(
+            onDismissRequest = {},
+            confirmButton = {},
+            title = { Text("Destituido") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("El consejo te ha cesado. Elige otro banquillo. El árbol de conocimiento se queda contigo.")
+                    world.jobOffers.forEach { offer ->
+                        TextButton(onClick = { viewModel.acceptJob(offer.id) }) {
+                            Text("${offer.clubName} · ${offer.tierName}")
+                        }
+                    }
+                }
+            },
+        )
     }
 }
 

@@ -19,24 +19,33 @@ import kotlin.random.Random
 data class Scoreline(val home: Int, val away: Int)
 
 class MatchSimulator {
-    fun simulate(home: Club, away: Club, seed: Long): Scoreline {
+    fun simulate(
+        home: Club,
+        away: Club,
+        seed: Long,
+        homeTactic: Double = 0.0,
+        awayTactic: Double = 0.0,
+        homeCourt: Double = 0.0,
+    ): Scoreline {
         val random = Random(seed)
         val homeUnit = unit(home)
         val awayUnit = unit(away)
         val possessions = possessions(home.tactics, away.tactics)
         val homePpp = pointsPerPossession(
-            offense = homeUnit.offense,
+            offense = homeUnit.offense + homeTactic,
             opponentDefense = awayUnit.defense,
             isHome = true,
             attack = home.tactics,
             defense = away.tactics,
+            homeCourt = homeCourt,
         )
         val awayPpp = pointsPerPossession(
-            offense = awayUnit.offense,
+            offense = awayUnit.offense + awayTactic,
             opponentDefense = homeUnit.defense,
             isHome = false,
             attack = away.tactics,
             defense = home.tactics,
+            homeCourt = 0.0,
         )
         var homeScore = (possessions * homePpp + gaussian(random) * SCORE_NOISE)
             .roundToInt()
@@ -72,9 +81,16 @@ class MatchSimulator {
             bench.map { overallOf(it).toDouble() }.average() * 0.05
         }
         return UnitRatings(
-            offense = five.map { offensiveSkill(it) }.average() + benchBoost + keyPlayBonus(five, club.tactics),
-            defense = five.map { defensiveSkill(it) }.average() + benchBoost * 0.4 + zoneAnchor(club.tactics),
+            offense = five.map { offensiveSkill(it) * readiness(it) }.average() + benchBoost + keyPlayBonus(five, club.tactics),
+            defense = five.map { defensiveSkill(it) * readiness(it) }.average() + benchBoost * 0.4 + zoneAnchor(club.tactics),
         )
+    }
+
+    private fun readiness(player: Player): Double {
+        val fit = 0.55 + 0.45 * (player.fitness.coerceIn(0, 100) / 100.0)
+        val mood = 0.75 + 0.25 * (player.morale.coerceIn(0, 100) / 100.0)
+        val hot = 1.0 + 0.12 * ((player.form.coerceIn(0, 100) - 50) / 50.0)
+        return fit * mood * hot
     }
 
     private fun zoneAnchor(tactics: Tactics): Double = when (tactics.defense) {
@@ -111,9 +127,10 @@ class MatchSimulator {
         isHome: Boolean,
         attack: Tactics,
         defense: Tactics,
+        homeCourt: Double,
     ): Double {
-        var rate = 0.985 + (offense - opponentDefense) * 0.0062
-        if (isHome) rate += 0.028
+        var rate = 0.985 + (offense - opponentDefense) * 0.0085
+        if (isHome) rate += 0.028 + homeCourt
         rate += matchup(attack, defense)
         return rate.coerceIn(0.72, 1.32)
     }

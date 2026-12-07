@@ -1,22 +1,23 @@
 # Patio Basket
 
-Gestor de un club humilde de baloncesto, en el espíritu de *PC Basket* y con un toque en pantalla que hace crecer la caja, al estilo de los idle de móvil. Empiezas en **Primera Nacional**, con el **CB Patio Sur** de Valdeolmos, y la temporada se simula jornada a jornada.
+Eres el entrenador del **CB Patio Sur** de Valdeolmos, no el dueño. Empiezas en la **Liga del Patio** y el consejo te deja un presupuesto. La partida está pensada para muchas temporadas: subir hasta la Liga Magna lleva una carrera, no una tarde.
 
 Los nombres de ligas, clubes y jugadores son inventados. No hay marcas ni plantillas reales.
 
-## Qué hay en esta versión (0.1.0)
+## Qué hay en esta versión (0.2.0)
 
-- Cuatro pantallas: **Inicio** (resumen y el balón que ingresa dinero), **Plantilla**, **Liga** (clasificación, calendario y plan de partido) y **Mercado** (cerrado, a propósito).
-- Tres categorías de ocho equipos: División de Honor, Liga Federativa y Primera Nacional. Calendario de ida y vuelta.
-- Partidos simulados con las medias del quinteto, el banquillo y un plan sencillo: ritmo, defensa individual o en zona, y jugada clave.
-- Al cerrar la temporada, ascienden dos y descienden dos. El dinero y la plantilla siguen en la partida.
-- El dinero de cada toque depende de la media y del puesto de la plantilla, y se guarda en el teléfono.
+- Seis categorías de diez equipos, de abajo arriba: **Liga del Patio**, **Liga Autonómica**, **Primera Nacional**, **División de Plata**, **División de Oro** y **Liga Magna**. Ida y vuelta (18 jornadas). Ascienden dos y descienden dos.
+- El dinero de la barra es el **presupuesto del club**. Cada jornada se cobran fichas, viaje y mantenimiento. La taquilla entra en casa. Si te pasas de presupuesto, baja la moral y el consejo puede obligar a vender.
+- **Mercado** con ventanas (pretemporada y mitad de liga): comprar, ofertas de otros clubes, contraoferta, agentes libres y **subastas** de dos jornadas, con precio de reserva.
+- **Instalaciones** (pabellón, vestuarios, gimnasio, cantera, médico, tienda, ojeadores), pagadas con el presupuesto y con un tope de obra que marca el consejo cada temporada.
+- **Entrenador**: puntos de conocimiento, árbol (táctica, desarrollo, mercado, vestuario, economía) y ofertas de banquillo. Si aceptas, cambias de club y dejas allí plantilla, presupuesto e instalaciones. El árbol y la reputación se quedan. Una mala temporada puede destituirte.
+- Retratos y escudos en pixel art. Partidas viejas se reinician: no son compatibles con esta versión.
 
 La lógica de liga, partidos y economía está en Kotlin puro (`app/src/main/java/es/patio/basket/game`), sin dependencias de Android, y tiene tests de unidad. La partida se guarda como JSON en DataStore.
 
 ## Requisitos
 
-- Android Studio actual, capaz de abrir un proyecto con Android Gradle Plugin 9.5.
+- Android Studio que acepte Android Gradle Plugin 9.3 (esta instalación llega hasta la 9.3.0).
 - JDK 17 o superior. El JDK que trae Android Studio vale. En terminal también sirve un JDK 21.
 - Android SDK con la plataforma **API 37** (`platforms;android-37`) y build-tools 37. Android Studio la descarga al sincronizar si falta.
 
@@ -70,18 +71,18 @@ La app se llama **Patio Basket** y no pide internet.
 
 ## Cómo se juega
 
-- En **Inicio**, toca el balón. Cada toque suma euros según la plantilla. El saldo queda guardado.
-- En **Liga**, elige ritmo, defensa y jugada, y pulsa **Simular jornada**. Se disputan a la vez los partidos de las tres categorías. La tabla usa 2 puntos por victoria y desempata por la diferencia de tantos.
-- Cuando no queden jornadas, **Cerrar temporada** aplica ascensos y descensos (dos por categoría, salvo que ya estés en la cima o en el fondo), cumple un año a los jugadores y genera el calendario nuevo.
-- **Plantilla** enseña puesto, edad, cinco atributos, valor de mercado y ficha anual. La ficha se muestra, pero todavía no se cobra.
-- **Mercado** explica lo que vendrá. No se puede fichar.
+- En **Inicio** está el presupuesto, el objetivo del consejo y el balón. El toque ingresa poco: en la Liga del Patio una plantilla normal ronda los 15–25 € por toque, y a partir de cierto nivel de plantilla crece más despacio. La tienda y el árbol de economía lo suben.
+- Cada **jornada** resta la parte de las fichas, el viaje (180 € abajo, 2.600 € en la Magna) y el mantenimiento. En casa entra la taquilla (unos 1.050 € abajo; el pabellón la multiplica).
+- El tope salarial de la Liga del Patio es 36.000 €. En la Liga Magna, 1.200.000 €. No se ficha por encima.
+- **Mercado**: en la ventana puedes ofertar, aceptar o contraofertar. Las subastas duran dos jornadas. La IA puja de una en una. Si la puja final no llega a la reserva, no hay venta.
+- **Instalaciones**: el primer nivel del pabellón en el Patio cuesta 4.500 €. Del 3 en adelante la obra tarda dos jornadas. El consejo autoriza 12.000 € de obra al año abajo y 280.000 € en la Magna.
+- **Entrenador**: un partido da 1 punto de conocimiento y una victoria 3. El primer nodo cuesta 2; luego 4, 7 y 10, y cada uno pide el anterior. Al cerrar la temporada, si no cumples el objetivo y además desciendes o acabas en los dos últimos, te destituyen.
 
 ## Hoja de ruta
 
-1. **Mercado de fichajes.** Comprar y vender. El valor ya depende de la media y de la edad; faltan la oferta, el salario al fichar y que el jugador nuevo entre en el toque.
-2. **Estadios.** Del patio al polideportivo, al pabellón municipal y a un pabellón grande. Suben la taquilla del día de partido y el ingreso del toque.
-3. **Tácticas avanzadas.** Quinteto titular elegido a mano, banquillo, ajustes por rival y un parte de partido más legible que el marcador pelado.
-4. **Balance económico.** Cobrar fichas, ingresos de abonos y de partido, y una caja que también pueda quedarse en números rojos.
+1. Quinteto elegido a mano y un parte de partido más largo.
+2. Más rondas de copa visibles, no solo el cierre de temporada.
+3. Negociación con cifra libre, además de los botones de oferta.
 
 ## Versiones
 

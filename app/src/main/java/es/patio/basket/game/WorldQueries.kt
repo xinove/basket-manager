@@ -37,3 +37,36 @@ fun World.nextUserFixture(): Fixture? {
 }
 
 fun Tier.club(id: String): Club = clubs.first { it.id == id }
+
+fun World.setUserBudget(amount: Long): World {
+    return copy(
+        moneyEuros = amount,
+        tiers = tiers.map { tier ->
+            tier.copy(
+                clubs = tier.clubs.map { club ->
+                    if (club.id == userClubId) club.copy(budgetEuros = amount) else club
+                },
+            )
+        },
+    )
+}
+
+fun World.clubById(id: String): Club? =
+    tiers.asSequence().flatMap { it.clubs.asSequence() }.firstOrNull { it.id == id }
+
+fun World.tierOf(clubId: String): Tier =
+    tiers.first { tier -> tier.clubs.any { it.id == clubId } }
+
+fun World.transferWindow(): es.patio.basket.game.model.TransferWindow {
+    val round = nextRoundToPlay()
+    if (!seasonStarted || round == null) return es.patio.basket.game.model.TransferWindow.PRETEMPORADA
+    val middle = roundsInSeason() / 2
+    return if (round in (middle - 1)..(middle + 1)) {
+        es.patio.basket.game.model.TransferWindow.INVIERNO
+    } else {
+        es.patio.basket.game.model.TransferWindow.CERRADO
+    }
+}
+
+fun World.windowOpen(): Boolean =
+    transferWindow() != es.patio.basket.game.model.TransferWindow.CERRADO

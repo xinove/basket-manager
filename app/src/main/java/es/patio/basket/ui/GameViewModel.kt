@@ -22,6 +22,7 @@ data class GameUiState(
     val world: World? = null,
     val loading: Boolean = true,
     val seasonReport: SeasonReport? = null,
+    val notice: String? = null,
 )
 
 class GameViewModel(private val repository: GameRepository) : ViewModel() {
@@ -32,9 +33,9 @@ class GameViewModel(private val repository: GameRepository) : ViewModel() {
 
     init {
         viewModelScope.launch {
-            val world = repository.loadOrCreate()
-            latest = world
-            _state.value = GameUiState(world = world, loading = false)
+            val loaded = repository.loadOrCreate()
+            latest = loaded.world
+            _state.value = GameUiState(world = loaded.world, loading = false, notice = loaded.resetNotice)
         }
     }
 
@@ -59,6 +60,36 @@ class GameViewModel(private val repository: GameRepository) : ViewModel() {
 
     fun dismissReport() {
         _state.value = _state.value.copy(seasonReport = null)
+    }
+
+    fun dismissNotice() {
+        _state.value = _state.value.copy(notice = null)
+    }
+
+    fun learn(skillId: String) = update { GameActions.learn(it, skillId) }
+
+    fun upgrade(facilityId: String) = update { GameActions.upgradeFacility(it, facilityId) }
+
+    fun bid(auctionId: String) = update { GameActions.bid(it, auctionId) }
+
+    fun buy(playerId: String, fee: Long, salary: Long, years: Int) = update {
+        GameActions.buy(it, playerId, fee, salary, years)
+    }
+
+    fun signFree(playerId: String, salary: Long, years: Int) = update {
+        GameActions.signFreeAgent(it, playerId, salary, years)
+    }
+
+    fun acceptOffer(offerId: String) = update { GameActions.respondOffer(it, offerId, true) }
+
+    fun rejectOffer(offerId: String) = update { GameActions.respondOffer(it, offerId, false) }
+
+    fun counterOffer(offerId: String) = update { GameActions.counterOffer(it, offerId) }
+
+    fun acceptJob(offerId: String) = update { GameActions.acceptJob(it, offerId) }
+
+    fun trade(userPlayerId: String, theirPlayerId: String, cash: Long) = update {
+        GameActions.trade(it, userPlayerId, theirPlayerId, cash)
     }
 
     private fun update(transform: (World) -> World) {

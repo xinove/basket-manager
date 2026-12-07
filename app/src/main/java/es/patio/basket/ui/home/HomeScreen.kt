@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
@@ -60,7 +61,12 @@ import es.patio.basket.ui.toOrdinalEs
 import kotlinx.coroutines.launch
 
 @Composable
-fun HomeScreen(world: World, onTap: () -> Unit) {
+fun HomeScreen(
+    world: World,
+    onTap: () -> Unit,
+    onFacilities: () -> Unit,
+    onCoach: () -> Unit,
+) {
     val club = world.userClub()
     val tier = world.userTier()
     val table = standings(tier)
@@ -81,10 +87,19 @@ fun HomeScreen(world: World, onTap: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Text(
-            text = "Temporada ${world.seasonYear}",
+            text = "Temporada ${world.seasonYear} · Entrenador ${world.coach.name}",
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.primary,
         )
+        Text(
+            text = world.board.objectives.firstOrNull()?.description ?: "Sin objetivo del consejo.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = onFacilities, modifier = Modifier.weight(1f)) { Text("Instalaciones") }
+            Button(onClick = onCoach, modifier = Modifier.weight(1f)) { Text("Entrenador") }
+        }
         Text(text = "${club.name} · ${tier.name}", style = MaterialTheme.typography.bodyLarge)
         Text(
             text = if (row.played == 0) {

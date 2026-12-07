@@ -45,7 +45,7 @@ class SeasonTest {
             assertEquals(8, tier.clubs.size)
             assertTrue(tier.results.isEmpty())
             assertValidDoubleRoundRobin(tier.clubs.map { it.id }, tier.fixtures)
-            tier.clubs.forEach { club -> assertEquals(10, club.players.size) }
+            tier.clubs.forEach { club -> assertTrue(club.players.size in 10..12) }
         }
         assertFalse(closed.world.seasonOver())
     }
@@ -87,19 +87,19 @@ class SeasonTest {
     @Test
     fun catorce_jornadas_completan_la_liga_y_la_siguiente_no_cambia_nada() {
         var world = WorldGenerator.create(Random(2))
-        assertEquals(2, world.userTier().index)
-        assertEquals("Primera Nacional", world.userTier().name)
+        assertEquals(5, world.userTier().index)
+        assertEquals("Liga del Patio", world.userTier().name)
         assertEquals("CB Patio Sur", world.userClub().name)
-        repeat(14) {
+        repeat(18) {
             world = GameActions.playNextRound(world)
         }
         assertTrue(world.seasonOver())
-        assertEquals(168, world.tiers.sumOf { it.results.size })
-        assertEquals(world, GameActions.playNextRound(world))
+        assertEquals(540, world.tiers.sumOf { it.results.size })
+        assertEquals(world.tiers.sumOf { it.results.size }, GameActions.playNextRound(world).tiers.sumOf { it.results.size })
         val closed = GameActions.closeSeason(world, Random(9))
         assertEquals(world.seasonYear + 1, closed.world.seasonYear)
         assertEquals(0, closed.world.tiers.sumOf { it.results.size })
-        assertEquals(24, closed.world.tiers.flatMap { it.clubs }.map { it.id }.distinct().size)
+        assertEquals(60, closed.world.tiers.flatMap { it.clubs }.map { it.id }.distinct().size)
         assertTrue(closed.world.tiers.flatMap { it.clubs }.any { it.id == world.userClubId })
     }
 

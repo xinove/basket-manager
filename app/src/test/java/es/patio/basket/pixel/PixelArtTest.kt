@@ -83,6 +83,9 @@ class PixelArtTest {
             icon.tintMarks(argb(244, 231, 200), argb(255, 138, 31))
         }
         writePng(File(directory, "iconos.png"), spriteSheet(icons, 12))
+        val facilities = listOf("pabellon", "vestuarios", "gimnasio", "cantera", "medico", "tienda", "ojeadores").map { facilityIcon(it) }
+        facilities.forEach { icon -> assertTrue(icon.pixels.any { pixel -> pixel != 0 }) }
+        writePng(File(directory, "instalaciones.png"), spriteSheet(facilities, 10))
         val icon = centered(scaleNearest(launcherHoop(), 6), 432, 432)
         writePng(File(directory, "ic_launcher_foreground.png"), icon)
         assertTrue(icon.pixels.any { (it ushr 24) != 0 })
