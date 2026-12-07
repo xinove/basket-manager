@@ -71,6 +71,7 @@ fun PixelAsset(
     @DrawableRes id: Int,
     modifier: Modifier = Modifier,
     contentDescription: String? = null,
+    contentScale: ContentScale = ContentScale.Fit,
 ) {
     val context = LocalContext.current
     val bitmap = remember(id) {
@@ -80,7 +81,7 @@ fun PixelAsset(
         bitmap = bitmap,
         contentDescription = contentDescription,
         modifier = modifier,
-        contentScale = ContentScale.Fit,
+        contentScale = contentScale,
         filterQuality = FilterQuality.None,
     )
 }

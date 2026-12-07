@@ -1,11 +1,11 @@
 package es.patio.basket.ui.roster
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,9 +27,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
@@ -55,6 +54,7 @@ import es.patio.basket.pixel.TeamPalettes
 import es.patio.basket.pixel.jerseyNumber
 import es.patio.basket.pixel.playerPortrait
 import es.patio.basket.ui.pixel.Glyph
+import es.patio.basket.ui.pixel.PixelAsset
 import es.patio.basket.ui.pixel.PortraitWithMarks
 import es.patio.basket.ui.scoreColor
 import es.patio.basket.ui.toEuros
@@ -66,12 +66,14 @@ private val Cream = Color(0xFFFFF6E4)
 private val Wood = Color(0xFFC4894F)
 private val Orange = Color(0xFFE07020)
 
+private const val COURT_ASPECT = 852f / 789f
+
 private val spotAnchor = mapOf(
-    Position.BASE to (0.50f to 0.06f),
-    Position.ESCOLTA to (0.80f to 0.38f),
-    Position.ALERO to (0.18f to 0.38f),
-    Position.ALA_PIVOT to (0.78f to 0.70f),
-    Position.PIVOT to (0.34f to 0.70f),
+    Position.BASE to (0.50f to 0.84f),
+    Position.ESCOLTA to (0.86f to 0.30f),
+    Position.ALERO to (0.14f to 0.46f),
+    Position.ALA_PIVOT to (0.82f to 0.58f),
+    Position.PIVOT to (0.30f to 0.24f),
 )
 
 @Composable
@@ -186,56 +188,64 @@ private fun HalfCourt(
     clubId: String,
     onSpot: (Position) -> Unit,
 ) {
-    BoxWithConstraints(
+    Box(
         Modifier
             .fillMaxWidth()
-            .height(300.dp)
             .clip(RoundedCornerShape(12.dp))
             .background(Wood)
-            .padding(3.dp),
+            .padding(4.dp),
     ) {
-        Box(
+        BoxWithConstraints(
             Modifier
-                .fillMaxSize()
-                .clip(RoundedCornerShape(10.dp)),
+                .fillMaxWidth()
+                .aspectRatio(COURT_ASPECT)
+                .clip(RoundedCornerShape(8.dp))
+                .background(Navy),
         ) {
-            val courtWidth = this@BoxWithConstraints.maxWidth
-        val courtHeight = this@BoxWithConstraints.maxHeight
-        Canvas(Modifier.fillMaxSize()) {
-                drawRect(Color(0xFF8A5A32))
-                val line = Color(0xFFF7F1E4)
-                val hoop = Offset(size.width / 2f, size.height * 0.12f)
-                drawCircle(line, radius = size.minDimension * 0.22f, center = Offset(size.width / 2f, size.height * 0.55f), style = Stroke(3f))
-                drawLine(line, Offset(size.width * 0.2f, hoop.y), Offset(size.width * 0.8f, hoop.y), strokeWidth = 3f)
-                drawLine(line, Offset(size.width * 0.32f, hoop.y), Offset(size.width * 0.32f, size.height * 0.42f), strokeWidth = 3f)
-                drawLine(line, Offset(size.width * 0.68f, hoop.y), Offset(size.width * 0.68f, size.height * 0.42f), strokeWidth = 3f)
-            }
+            val courtWidth = maxWidth
+            val courtHeight = maxHeight
+            PixelAsset(
+                id = R.drawable.bg_media_pista,
+                modifier = Modifier.fillMaxSize(),
+                contentDescription = "Media pista",
+                contentScale = ContentScale.FillWidth,
+            )
             slots.forEach { slot ->
                 val (fx, fy) = spotAnchor[slot.role] ?: (0.5f to 0.5f)
                 val portrait = remember(slot.player.id, clubId) { playerPortrait(slot.player.id, colors) }
+                val token = 48.dp
                 Column(
                     Modifier
-                        .offset(x = courtWidth * fx - 32.dp, y = courtHeight * fy)
-                        .width(64.dp)
+                        .offset(
+                            x = courtWidth * fx - token / 2,
+                            y = (courtHeight * fy - 16.dp).coerceIn(courtHeight * 0.15f, courtHeight - 62.dp),
+                        )
+                        .width(token)
                         .clickable { onSpot(slot.role) },
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Box(Modifier.size(56.dp).clip(RoundedCornerShape(6.dp)).background(Card)) {
+                    Box(Modifier.size(36.dp).clip(RoundedCornerShape(4.dp)).background(Card)) {
                         PortraitWithMarks(slot.player, portrait, Modifier.fillMaxSize())
                     }
                     Text(
-                        jerseyNumber(slot.player.id).toString(),
+                        "${jerseyNumber(slot.player.id)} · ${matchMedia(slot.player)}",
                         modifier = Modifier.fillMaxWidth().background(Orange),
                         color = Color.White,
-                        fontSize = 14.sp,
+                        fontSize = 10.sp,
                         textAlign = TextAlign.Center,
+                        maxLines = 1,
                     )
-                    Text(slot.player.lastName, color = Cream, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(
-                        matchMedia(slot.player).toString(),
-                        color = if (positionFactor(slot.role, slot.player) < 1.0) Color(0xFFFFC857) else Orange,
-                        fontFamily = Pixel,
-                        fontSize = 12.sp,
+                        slot.player.lastName,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(Color(0xE6102033))
+                            .padding(horizontal = 1.dp),
+                        color = if (positionFactor(slot.role, slot.player) < 1.0) Color(0xFFFFC857) else Cream,
+                        fontSize = 9.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
                     )
                 }
             }

@@ -28,16 +28,7 @@ class InicioTallScreenshotTest {
     fun inicio() = shoot("inicio-1080x2400")
 
     @Test
-    fun plantilla() {
-        rule.waitUntil(timeoutMillis = 8_000) {
-            rule.onAllNodesWithText("Plantilla").fetchSemanticsNodes().isNotEmpty()
-        }
-        rule.onNodeWithText("Plantilla").performClick()
-        rule.waitUntil(timeoutMillis = 8_000) {
-            rule.onAllNodesWithText("BASES").fetchSemanticsNodes().isNotEmpty()
-        }
-        write("plantilla-1080x2400", rule.onRoot().captureToImage().asAndroidBitmap())
-    }
+    fun plantilla() = rule.capturePlantilla("plantilla-1080x2400")
 
     private fun shoot(name: String) {
         rule.waitUntil(timeoutMillis = 8_000) {
@@ -68,6 +59,40 @@ class InicioSmallScreenshotTest {
         }
         write("resultado-720x1280", rule.onRoot().captureToImage().asAndroidBitmap())
     }
+}
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [33], qualifiers = "w360dp-h640dp-xhdpi")
+class PlantillaSmallScreenshotTest {
+    @get:Rule
+    val rule = createAndroidComposeRule<MainActivity>()
+
+    @Test
+    fun plantilla() {
+        rule.waitUntil(timeoutMillis = 8_000) {
+            rule.onAllNodesWithText("Plantilla").fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.capturePlantilla("plantilla-720x1280")
+    }
+}
+
+private fun androidx.compose.ui.test.junit4.AndroidComposeTestRule<*, *>.capturePlantilla(name: String) {
+    waitUntil(timeoutMillis = 8_000) {
+        onAllNodesWithText("Plantilla").fetchSemanticsNodes().isNotEmpty() ||
+            onAllNodesWithText("CONTINUAR").fetchSemanticsNodes().isNotEmpty()
+    }
+    if (onAllNodesWithText("CONTINUAR").fetchSemanticsNodes().isNotEmpty()) {
+        onNodeWithText("CONTINUAR").performClick()
+    }
+    waitUntil(timeoutMillis = 8_000) {
+        onAllNodesWithText("Plantilla").fetchSemanticsNodes().isNotEmpty()
+    }
+    onNodeWithText("Plantilla").performClick()
+    waitUntil(timeoutMillis = 8_000) {
+        onAllNodesWithText("BASES").fetchSemanticsNodes().isNotEmpty()
+    }
+    write(name, onRoot().captureToImage().asAndroidBitmap())
 }
 
 @RunWith(RobolectricTestRunner::class)

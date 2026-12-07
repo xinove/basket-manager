@@ -34,6 +34,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
@@ -193,17 +195,28 @@ fun HomeScreen(
                     fontSize = 16.sp,
                     textAlign = TextAlign.Center,
                 )
-                Row(
+                Box(
                     Modifier
                         .fillMaxWidth()
-                        .background(Color(0xFFE7D3A8))
-                        .padding(vertical = 12.dp, horizontal = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center,
+                        .background(Color(0xFFE7D3A8)),
                 ) {
-                    Text("vs", color = Ink, fontFamily = Pixel, fontSize = 18.sp)
-                    PixelImage(opponentCrest, Modifier.padding(horizontal = 10.dp).size(48.dp), opponent.shortName)
-                    Text(opponent.shortName, color = Ink, fontFamily = Pixel, fontSize = 20.sp, textAlign = TextAlign.Center)
+                    PixelAsset(
+                        id = R.drawable.bg_media_pista,
+                        modifier = Modifier.matchParentSize().alpha(0.28f),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                    )
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 12.dp, horizontal = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center,
+                    ) {
+                        Text("vs", color = Ink, fontFamily = Pixel, fontSize = 18.sp)
+                        PixelImage(opponentCrest, Modifier.padding(horizontal = 10.dp).size(48.dp), opponent.shortName)
+                        Text(opponent.shortName, color = Ink, fontFamily = Pixel, fontSize = 20.sp, textAlign = TextAlign.Center)
+                    }
                 }
                 TicketStepper(world, onTicket, light = true)
             }
