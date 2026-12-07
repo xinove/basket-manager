@@ -1,6 +1,9 @@
 package es.patio.basket.game.league
 
 import es.patio.basket.game.calendar.CalendarGenerator
+import es.patio.basket.game.coach.CoachCareer
+import es.patio.basket.game.coach.SkillTree
+import es.patio.basket.game.facilities.facilityLevel
 import es.patio.basket.game.model.Club
 import es.patio.basket.game.model.DefenseStyle
 import es.patio.basket.game.model.KeyPlay
@@ -11,6 +14,7 @@ import es.patio.basket.game.model.Tactics
 import es.patio.basket.game.model.Tier
 import es.patio.basket.game.model.World
 import es.patio.basket.game.names.NameTables
+import es.patio.basket.game.rating.overallOf
 import es.patio.basket.game.rating.withMarket
 import es.patio.basket.game.seasonOver
 import es.patio.basket.game.userTier
@@ -70,7 +74,9 @@ object Season {
         val renewed = tiers.mapIndexed { index, tier ->
             val clubs = nextClubs[index].map { club ->
                 val isUser = club.id == world.userClubId
-                develop(club, index, random, usedNames).copy(
+                val growth = (if (isUser) SkillTree.growthBias(world.coach) else 0.08) +
+                    club.facilityLevel("gimnasio") * 0.06
+                develop(club, index, random, usedNames, growth, isUser).copy(
                     tactics = if (isUser) club.tactics else randomTactics(random),
                 )
             }
@@ -80,8 +86,23 @@ object Season {
                 results = emptyList(),
             )
         }
+        val advanced = world.copy(
+            seasonYear = world.seasonYear + 1,
+            tiers = renewed,
+            seasonStarted = false,
+            auctions = emptyList(),
+            marketStamp = "",
+        )
+        val reviewed = CoachCareer.review(advanced, report.userPosition, report.userMoved, random)
+        val grant = Pyramid.profile(reviewed.userTier().index).facilityGrant
         return SeasonClose(
-            world = world.copy(seasonYear = world.seasonYear + 1, tiers = renewed),
+            world = reviewed.copy(
+                board = reviewed.board.copy(
+                    facilityBudgetLeft = grant,
+                    facilityBudgetGranted = grant,
+                    yearsLeft = (reviewed.board.yearsLeft - 1).coerceAtLeast(1),
+                ),
+            ),
             report = report,
         )
     }
@@ -140,30 +161,45 @@ object Season {
         tierIndex: Int,
         random: Random,
         usedNames: MutableSet<String>,
+        growth: Double,
+        isUser: Boolean,
     ): Club {
-        val players = club.players.map { player ->
+        val aged = club.players.map { player ->
             val age = player.age + 1
-            if (age >= 39) {
-                youth(club.id, player.position, tierIndex, random, usedNames)
+            if (age >= 38) {
+                youth(club.id, player.position, tierIndex, random, usedNames, club.facilityLevel("cantera"))
             } else {
+                val gap = player.potential - overallOf(player)
                 val bias = when {
-                    age <= 23 -> 0.55
-                    age >= 33 -> -0.45
-                    else -> 0.05
+                    age <= 23 -> 0.55 + growth + if (gap > 0) 0.15 else 0.0
+                    age >= 32 -> -0.42
+                    else -> 0.05 + growth / 3
                 }
+                val years = (player.contractYears - 1).coerceAtLeast(1)
                 withMarket(
                     player.copy(
                         age = age,
+                        contractYears = years,
                         shooting = drift(player.shooting, bias, random),
                         playmaking = drift(player.playmaking, bias, random),
                         defense = drift(player.defense, bias, random),
                         rebounding = drift(player.rebounding, bias, random),
                         athleticism = drift(player.athleticism, bias, random),
+                        fitness = 100,
+                        injuryMatchdays = 0,
                     ),
+                    tierIndex,
                 )
             }
+        }.toMutableList()
+        val arrivals = if (isUser && club.facilityLevel("cantera") >= 2) 2 else 1
+        repeat(arrivals) {
+            if (aged.size < Pyramid.MAX_SQUAD) {
+                val spot = Position.entries[random.nextInt(Position.entries.size)]
+                aged += youth(club.id, spot, tierIndex, random, usedNames, club.facilityLevel("cantera"))
+            }
         }
-        return club.copy(players = players)
+        return club.copy(players = aged)
     }
 
     private fun drift(value: Int, bias: Double, random: Random): Int {
@@ -184,30 +220,31 @@ object Season {
         tierIndex: Int,
         random: Random,
         usedNames: MutableSet<String>,
+        academy: Int,
     ): Player {
-        val floor = when (tierIndex) {
-            0 -> 60
-            1 -> 50
-            else -> 40
-        }
+        val floor = (Pyramid.profile(tierIndex).ratingMin - 8 + academy * 2).coerceIn(32, 70)
         val (first, last) = NameTables.randomName(random, usedNames)
-        fun skill(): Int = random.nextInt(floor, floor + 13)
-        return withMarket(
-            Player(
-                id = "$clubId-cantera-${random.nextInt(100_000, 999_999)}",
-                firstName = first,
-                lastName = last,
-                position = position,
-                age = 18,
-                shooting = skill(),
-                playmaking = skill(),
-                defense = skill(),
-                rebounding = skill(),
-                athleticism = skill(),
-                valueEuros = 0,
-                salaryEuros = 0,
-            ),
+        fun skill(): Int = random.nextInt(floor, floor + 12)
+        val born = Player(
+            id = "$clubId-cantera-${random.nextInt(100_000, 999_999)}",
+            firstName = first,
+            lastName = last,
+            position = position,
+            age = 17,
+            shooting = skill(),
+            playmaking = skill(),
+            defense = skill(),
+            rebounding = skill(),
+            athleticism = skill(),
+            valueEuros = 0,
+            salaryEuros = 0,
+            potential = (floor + 18 + academy * 2).coerceAtMost(90),
+            contractYears = 3,
+            morale = 75,
+            fitness = 100,
+            form = 50,
         )
+        return withMarket(born, tierIndex)
     }
 
     private fun randomTactics(random: Random): Tactics = Tactics(

@@ -1,55 +1,276 @@
 package es.patio.basket.game
 
+import es.patio.basket.game.coach.CoachCareer
+import es.patio.basket.game.coach.SkillTree
 import es.patio.basket.game.economy.eurosPerTap
+import es.patio.basket.game.economy.homeGate
+import es.patio.basket.game.economy.travelCost
+import es.patio.basket.game.economy.wageBill
+import es.patio.basket.game.economy.winBonus
+import es.patio.basket.game.facilities.Facilities
+import es.patio.basket.game.facilities.facilityLevel
+import es.patio.basket.game.league.Pyramid
 import es.patio.basket.game.league.Season
 import es.patio.basket.game.league.SeasonClose
+import es.patio.basket.game.market.Market
+import es.patio.basket.game.market.MarketResult
 import es.patio.basket.game.match.MatchSimulator
+import es.patio.basket.game.match.startingFive
+import es.patio.basket.game.model.Club
 import es.patio.basket.game.model.MatchResult
+import es.patio.basket.game.model.Player
 import es.patio.basket.game.model.Tactics
 import es.patio.basket.game.model.World
 import kotlin.random.Random
 
 object GameActions {
     fun tap(world: World): World {
-        val gain = eurosPerTap(world.userClub().players)
-        return world.copy(moneyEuros = world.moneyEuros + gain)
+        val club = world.userClub()
+        val gain = eurosPerTap(
+            players = club.players,
+            tierIndex = world.userTier().index,
+            tapBonus = SkillTree.tapMultiplier(world.coach),
+            shopLevel = club.facilityLevel("tienda"),
+        )
+        return world.setUserBudget(world.moneyEuros + gain)
     }
 
-    fun updateTactics(world: World, tactics: Tactics): World {
-        return world.copy(
-            tiers = world.tiers.map { tier ->
-                tier.copy(
-                    clubs = tier.clubs.map { club ->
-                        if (club.id == world.userClubId) club.copy(tactics = tactics) else club
-                    },
-                )
-            },
-        )
+    fun updateTactics(world: World, tactics: Tactics): World = world.updateClub(world.userClubId) { it.copy(tactics = tactics) }
+
+    fun learn(world: World, skillId: String): World {
+        return when (val result = SkillTree.learn(world.coach, skillId)) {
+            is es.patio.basket.game.coach.LearnResult.Learned -> world.copy(
+                coach = result.coach,
+                messages = listOf("Aprendes ${SkillTree.node(skillId).name}.") + world.messages,
+            )
+            is es.patio.basket.game.coach.LearnResult.Blocked -> world.copy(messages = listOf(result.reason) + world.messages)
+        }
     }
+
+    fun upgradeFacility(world: World, facilityId: String): World {
+        return when (val result = Facilities.upgrade(world, facilityId)) {
+            is es.patio.basket.game.facilities.UpgradeResult.Done -> result.world
+            is es.patio.basket.game.facilities.UpgradeResult.Blocked -> world.copy(messages = listOf(result.reason) + world.messages)
+        }
+    }
+
+    fun buy(world: World, playerId: String, fee: Long, salary: Long, years: Int): World = applyMarket(world) {
+        Market.buy(it, playerId, fee, salary, years)
+    }
+
+    fun signFreeAgent(world: World, playerId: String, salary: Long, years: Int): World = applyMarket(world) {
+        Market.signFreeAgent(it, playerId, salary, years)
+    }
+
+    fun respondOffer(world: World, offerId: String, accept: Boolean): World = applyMarket(world) {
+        Market.respondToOffer(it, offerId, accept)
+    }
+
+    fun counterOffer(world: World, offerId: String): World = applyMarket(world) { Market.counterOffer(it, offerId) }
+
+    fun trade(world: World, userPlayerId: String, theirPlayerId: String, cash: Long): World = applyMarket(world) {
+        Market.trade(it, userPlayerId, theirPlayerId, cash)
+    }
+
+    fun bid(world: World, auctionId: String): World {
+        val lot = world.auctions.firstOrNull { it.id == auctionId } ?: return world
+        val amount = if (lot.leaderClubId == null) lot.incrementEuros else lot.bidEuros + lot.incrementEuros
+        return applyMarket(world) { Market.placeBid(it, auctionId, amount) }
+    }
+
+    fun acceptJob(world: World, offerId: String): World = CoachCareer.accept(world, offerId)
 
     fun playNextRound(world: World, simulator: MatchSimulator = MatchSimulator()): World {
         val round = world.nextRoundToPlay() ?: return world
-        val tiers = world.tiers.map { tier ->
-            val played = world.playedFixtureIds(tier)
+        var working = world.copy(
+            tiers = world.tiers.map { tier ->
+                tier.copy(clubs = tier.clubs.map { heal(it) })
+            },
+        )
+        val tactic = SkillTree.tacticPower(working.coach)
+        val tiers = working.tiers.map { tier ->
+            val played = working.playedFixtureIds(tier)
             val clubs = tier.clubs.associateBy { it.id }
             val added = tier.fixtures
                 .filter { it.round == round && it.id !in played }
                 .map { fixture ->
                     val home = clubs.getValue(fixture.homeClubId)
                     val away = clubs.getValue(fixture.awayClubId)
-                    val score = simulator.simulate(home, away, matchSeed(world.seasonYear, fixture.id))
-                    MatchResult(
-                        fixtureId = fixture.id,
-                        homeScore = score.home,
-                        awayScore = score.away,
+                    val homeIsUser = home.id == working.userClubId
+                    val awayIsUser = away.id == working.userClubId
+                    val score = simulator.simulate(
+                        home = home,
+                        away = away,
+                        seed = matchSeed(working.seasonYear, fixture.id),
+                        homeTactic = if (homeIsUser) tactic else 0.0,
+                        awayTactic = if (awayIsUser) tactic else 0.0,
+                        homeCourt = 0.004 * home.facilityLevel("pabellon"),
                     )
+                    MatchResult(fixture.id, score.home, score.away)
                 }
             tier.copy(results = tier.results + added)
         }
-        return world.copy(tiers = tiers)
+        working = working.copy(tiers = tiers, seasonStarted = true)
+        working = applyMatchday(working, round, simulator)
+        working = Market.tickAuctions(working)
+        if (working.transferWindow() == es.patio.basket.game.model.TransferWindow.INVIERNO &&
+            working.midSeasonOfferYear != working.seasonYear &&
+            working.userPosition() <= 3
+        ) {
+            val offers = CoachCareer.offers(working, working.coach, fired = false, Random(matchSeed(working.seasonYear, "invierno")))
+            working = working.copy(jobOffers = offers.ifEmpty { working.jobOffers }, midSeasonOfferYear = working.seasonYear)
+        }
+        if (working.marketStamp != marketKey(working) && working.windowOpen()) {
+            working = Market.seedAuctions(working, Random(matchSeed(working.seasonYear, marketKey(working))))
+                .copy(marketStamp = marketKey(working))
+        }
+        return working
     }
 
     fun closeSeason(world: World, random: Random): SeasonClose = Season.close(world, random)
+
+    private fun applyMarket(world: World, block: (World) -> MarketResult): World {
+        return when (val result = block(world)) {
+            is MarketResult.Ok -> result.world.copy(messages = listOf(result.note) + result.world.messages.take(12))
+            is MarketResult.Blocked -> world.copy(messages = listOf(result.reason) + world.messages.take(12))
+        }
+    }
+
+    private fun applyMatchday(world: World, round: Int, simulator: MatchSimulator): World {
+        var next = world
+        val userTier = next.userTier()
+        val userFixture = userTier.fixtures.firstOrNull {
+            it.round == round && (it.homeClubId == next.userClubId || it.awayClubId == next.userClubId)
+        }
+        val userResult = userFixture?.let { fixture -> userTier.results.firstOrNull { it.fixtureId == fixture.id } }
+        val won = when {
+            userFixture == null || userResult == null -> false
+            userFixture.homeClubId == next.userClubId -> userResult.homeScore > userResult.awayScore
+            else -> userResult.awayScore > userResult.homeScore
+        }
+        next = next.copy(coach = CoachCareer.rewardMatch(next.coach, won))
+        next = next.copy(
+            tiers = next.tiers.map { tier ->
+                tier.copy(
+                    clubs = tier.clubs.map { club ->
+                        val fixture = tier.fixtures.firstOrNull {
+                            it.round == round && (it.homeClubId == club.id || it.awayClubId == club.id)
+                        }
+                        val result = fixture?.let { played -> tier.results.firstOrNull { it.fixtureId == played.id } }
+                        val clubWon = when {
+                            fixture == null || result == null -> false
+                            fixture.homeClubId == club.id -> result.homeScore > result.awayScore
+                            else -> result.awayScore > result.homeScore
+                        }
+                        val coachForClub = if (club.id == next.userClubId) {
+                            next.coach
+                        } else {
+                            es.patio.basket.game.model.Coach()
+                        }
+                        val tired = fatigue(club, clubWon, coachForClub, matchSeed(next.seasonYear, club.id + round))
+                        if (club.id == next.userClubId) {
+                            tired
+                        } else {
+                            val rounds = next.roundsInSeason().coerceAtLeast(1)
+                            val cost = wageBill(tired.players) / rounds + travelCost(tier.index) / 2
+                            tired.copy(budgetEuros = (tired.budgetEuros - cost).coerceAtLeast(0))
+                        }
+                    },
+                )
+            },
+        )
+        if (userFixture != null && userResult != null && userFixture.homeClubId == next.userClubId) {
+            val gate = homeGate(next.userTier().index, next.userClub().facilityLevel("pabellon"))
+            val shop = 1.0 + next.userClub().facilityLevel("tienda") * 0.05
+            next = next.setUserBudget(next.moneyEuros + (gate * shop).toLong())
+        }
+        if (won) {
+            next = next.setUserBudget(next.moneyEuros + winBonus(next.userTier().index))
+        }
+        val tierIndex = next.userTier().index
+        val rounds = next.roundsInSeason().coerceAtLeast(1)
+        val wages = wageBill(next.userClub().players) / rounds
+        val upkeep = Facilities.upkeep(next.userClub(), tierIndex)
+        val travel = travelCost(tierIndex)
+        next = next.setUserBudget(next.moneyEuros - wages - upkeep - travel)
+        if (next.moneyEuros < 0) {
+            next = next.updateClub(next.userClubId) { club ->
+                club.copy(players = club.players.map { it.copy(morale = (it.morale - 8).coerceAtLeast(15)) })
+            }
+            next = next.copy(messages = listOf("El presupuesto está en números rojos. El vestuario se resiente.") + next.messages)
+        }
+        if (next.moneyEuros < -12_000) {
+            next = forcedSale(next)
+        }
+        return next
+    }
+
+    private fun fatigue(club: Club, won: Boolean, coach: es.patio.basket.game.model.Coach, seed: Long): Club {
+        val random = Random(seed)
+        val starters = startingFive(club).map { it.id }.toSet()
+        val medical = club.facilityLevel("medico")
+        val gym = club.facilityLevel("gimnasio")
+        val lockers = club.facilityLevel("vestuarios")
+        val injuryCut = (1.0 - 0.1 * gym).coerceAtLeast(0.4) * (1.0 - 0.1 * medical).coerceAtLeast(0.45)
+        val players = club.players.map { player ->
+            var injury = (player.injuryMatchdays - 1 - if (medical >= 2) 1 else 0).coerceAtLeast(0)
+            var fitness = (player.fitness + 4 + lockers).coerceAtMost(100)
+            if (player.available) {
+                fitness -= if (player.id in starters) 9 else 3
+            }
+            if (player.available && fitness < 58 && random.nextDouble() < 0.12 * injuryCut) {
+                injury = (if (medical >= 3) 1 else 2)
+            }
+            val moodSwing = when {
+                won && player.id in starters -> 5 + SkillTree.moraleTalk(coach)
+                !won && player.id in starters -> -4 + SkillTree.lossShield(coach)
+                else -> 0
+            }
+            val formSwing = if (won) 2 else -2
+            player.copy(
+                fitness = fitness.coerceIn(35, 100),
+                injuryMatchdays = injury,
+                morale = (player.morale + moodSwing + lockers / 2).coerceIn(15, 99),
+                form = (player.form + formSwing).coerceIn(20, 90),
+            )
+        }
+        return Facilities.tick(club.copy(players = players))
+    }
+
+    private fun heal(club: Club): Club = club
+
+    private fun forcedSale(world: World): World {
+        val club = world.userClub()
+        if (club.players.size <= Pyramid.MIN_SQUAD) return world
+        val victim = club.players.maxBy { it.valueEuros }
+        val buyer = world.tiers.flatMap { it.clubs }
+            .filter { it.id != world.userClubId && it.budgetEuros >= victim.valueEuros / 2 && it.players.size < Pyramid.MAX_SQUAD }
+            .maxByOrNull { it.budgetEuros } ?: return world
+        val fee = victim.valueEuros / 2
+        return when (val sold = Market.respondToOffer(
+            world.copy(
+                offers = world.offers + es.patio.basket.game.model.TransferOffer(
+                    id = "forzado-${victim.id}",
+                    bidderClubId = buyer.id,
+                    ownerClubId = world.userClubId,
+                    playerId = victim.id,
+                    fee = fee,
+                    salaryPerSeason = victim.salaryEuros,
+                    years = 2,
+                ),
+            ),
+            "forzado-${victim.id}",
+            accept = true,
+        )) {
+            is MarketResult.Ok -> sold.world.copy(messages = listOf("El consejo obliga a vender a ${victim.fullName}.") + sold.world.messages)
+            is MarketResult.Blocked -> world
+        }
+    }
+
+    private fun marketKey(world: World): String {
+        val window = world.transferWindow().name
+        return "${world.seasonYear}-$window"
+    }
 
     private fun matchSeed(seasonYear: Int, fixtureId: String): Long {
         var hash = seasonYear.toLong() * 0x9E3779B97F4A7C15UL.toLong()
@@ -58,4 +279,17 @@ object GameActions {
         }
         return hash
     }
+}
+
+private fun World.userPosition(): Int {
+    val table = es.patio.basket.game.league.standings(userTier())
+    return table.indexOfFirst { it.clubId == userClubId } + 1
+}
+
+private fun World.updateClub(clubId: String, transform: (Club) -> Club): World {
+    return copy(
+        tiers = tiers.map { tier ->
+            tier.copy(clubs = tier.clubs.map { club -> if (club.id == clubId) transform(club) else club })
+        },
+    )
 }

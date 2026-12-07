@@ -53,8 +53,15 @@ data class Player(
     val athleticism: Int,
     val valueEuros: Long,
     val salaryEuros: Long,
+    val potential: Int = 60,
+    val form: Int = 50,
+    val morale: Int = 100,
+    val fitness: Int = 100,
+    val injuryMatchdays: Int = 0,
+    val contractYears: Int = 2,
 ) {
     val fullName: String get() = "$firstName $lastName"
+    val available: Boolean get() = injuryMatchdays <= 0
 }
 
 @Serializable
@@ -65,6 +72,8 @@ data class Club(
     val city: String,
     val players: List<Player>,
     val tactics: Tactics = Tactics(),
+    val budgetEuros: Long = 0,
+    val facilities: List<FacilityLevel> = emptyList(),
 )
 
 @Serializable
@@ -97,4 +106,17 @@ data class World(
     val moneyEuros: Long,
     val userClubId: String,
     val tiers: List<Tier>,
+    val saveVersion: Int = 1,
+    val seasonStarted: Boolean = false,
+    val coach: Coach = Coach(),
+    val board: BoardDeal = BoardDeal(),
+    val freeAgents: List<Player> = emptyList(),
+    val offers: List<TransferOffer> = emptyList(),
+    val auctions: List<AuctionLot> = emptyList(),
+    val jobOffers: List<JobOffer> = emptyList(),
+    val cups: List<TierCup> = emptyList(),
+    val messages: List<String> = emptyList(),
+    val mustTakeJob: Boolean = false,
+    val midSeasonOfferYear: Int = -1,
+    val marketStamp: String = "",
 )

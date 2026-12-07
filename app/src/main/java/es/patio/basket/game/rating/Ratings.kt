@@ -1,5 +1,7 @@
 package es.patio.basket.game.rating
 
+import es.patio.basket.game.economy.marketValue
+import es.patio.basket.game.economy.wageFor
 import es.patio.basket.game.model.Player
 import es.patio.basket.game.model.Position
 import kotlin.math.roundToInt
@@ -49,25 +51,10 @@ fun tapWeight(position: Position): Double = when (position) {
     Position.PIVOT -> 1.14
 }
 
-fun marketValueEuros(overall: Int, age: Int): Long {
-    val ageFactor = when {
-        age <= 21 -> 1.35
-        age <= 25 -> 1.20
-        age <= 29 -> 1.05
-        age <= 33 -> 0.85
-        else -> 0.55
-    }
-    val raw = overall.toDouble() * overall.toDouble() * 22.0 * ageFactor
-    return raw.toLong().coerceAtLeast(1_000L)
-}
-
-fun salaryEurosPerSeason(overall: Int): Long =
-    (overall.toLong() * overall.toLong() * 9L).coerceAtLeast(4_000L)
-
-fun withMarket(player: Player): Player {
-    val overall = overallOf(player)
+fun withMarket(player: Player, tierIndex: Int = 5): Player {
+    val wage = if (player.salaryEuros > 0) player.salaryEuros else wageFor(overallOf(player), tierIndex)
     return player.copy(
-        valueEuros = marketValueEuros(overall, player.age),
-        salaryEuros = salaryEurosPerSeason(overall),
+        valueEuros = marketValue(player, tierIndex),
+        salaryEuros = wage,
     )
 }
