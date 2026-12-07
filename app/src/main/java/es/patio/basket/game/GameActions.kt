@@ -14,6 +14,9 @@ import es.patio.basket.game.league.SeasonClose
 import es.patio.basket.game.market.Market
 import es.patio.basket.game.market.MarketResult
 import es.patio.basket.game.market.Sponsors
+import es.patio.basket.game.market.SquadMoves
+import es.patio.basket.game.match.assignSlot
+import es.patio.basket.game.model.Position
 import es.patio.basket.game.match.MatchSimulator
 import es.patio.basket.game.medical.Medical
 import es.patio.basket.game.model.WeeklyReport
@@ -157,6 +160,17 @@ object GameActions {
     fun negotiateSponsor(world: World, offerId: String): World = applyMarket(world) { Sponsors.negotiate(it, offerId) }
 
     fun dismissLedger(world: World): World = world.copy(lastLedger = null)
+
+    fun setLineup(world: World, roleName: String, playerId: String): World {
+        val role = Position.entries.firstOrNull { it.name == roleName } ?: return world
+        return world.updateClub(world.userClubId) { assignSlot(it, role, playerId) }
+    }
+
+    fun releasePlayer(world: World, playerId: String): World =
+        applyMarket(world) { SquadMoves.release(it, playerId) }
+
+    fun renewPlayer(world: World, playerId: String): World =
+        applyMarket(world) { SquadMoves.renew(it, playerId) }
 
     fun setResting(world: World, playerId: String, resting: Boolean): World =
         world.updateClub(world.userClubId) { club ->

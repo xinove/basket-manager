@@ -78,7 +78,9 @@ class MatchSimulator {
     private data class UnitRatings(val offense: Double, val defense: Double)
 
     private fun unit(club: Club): UnitRatings {
-        val five = startingFive(club)
+        val slots = playingSlots(club)
+        if (slots.isEmpty()) return UnitRatings(40.0, 40.0)
+        val five = slots.map { it.player }
         val bench = club.players.filter { player ->
             five.none { it.id == player.id } && player.available && !player.resting
         }
@@ -88,8 +90,12 @@ class MatchSimulator {
             bench.map { overallOf(it).toDouble() }.average() * 0.05
         }
         return UnitRatings(
-            offense = five.map { offensiveSkill(it) * readiness(it) }.average() + benchBoost + keyPlayBonus(five, club.tactics),
-            defense = five.map { defensiveSkill(it) * readiness(it) }.average() + benchBoost * 0.4 + zoneAnchor(club.tactics),
+            offense = slots.map { slot ->
+                offensiveSkill(slot.player) * readiness(slot.player) * positionFactor(slot.role, slot.player)
+            }.average() + benchBoost + keyPlayBonus(five, club.tactics),
+            defense = slots.map { slot ->
+                defensiveSkill(slot.player) * readiness(slot.player) * positionFactor(slot.role, slot.player)
+            }.average() + benchBoost * 0.4 + zoneAnchor(club.tactics),
         )
     }
 
