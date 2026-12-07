@@ -3,6 +3,20 @@ package es.patio.basket.game.model
 import kotlinx.serialization.Serializable
 
 @Serializable
+enum class InjuryKind(val label: String) {
+    CONTRACTURA("Contractura"),
+    SOBRECARGA("Sobrecarga"),
+    ESGUINCE("Esguince"),
+    CONTUSION("Contusión"),
+    ROTURA("Rotura"),
+}
+
+enum class InjurySeverity(val label: String) {
+    LEVE("Leve"),
+    MODERADA("Moderada"),
+    GRAVE("Grave"),
+}
+
 enum class Position(val label: String) {
     BASE("Base"),
     ESCOLTA("Escolta"),
@@ -58,10 +72,15 @@ data class Player(
     val morale: Int = 100,
     val fitness: Int = 100,
     val injuryMatchdays: Int = 0,
+    val injuryKind: InjuryKind? = null,
+    val suspendedMatchdays: Int = 0,
+    val resting: Boolean = false,
+    val minutesLast: Int = 0,
+    val formTrend: Int = 0,
     val contractYears: Int = 2,
 ) {
     val fullName: String get() = "$firstName $lastName"
-    val available: Boolean get() = injuryMatchdays <= 0
+    val available: Boolean get() = injuryMatchdays <= 0 && suspendedMatchdays <= 0
 }
 
 @Serializable
@@ -74,6 +93,9 @@ data class Club(
     val tactics: Tactics = Tactics(),
     val budgetEuros: Long = 0,
     val facilities: List<FacilityLevel> = emptyList(),
+    val ticketEuros: Int = 0,
+    val sponsors: List<SponsorDeal> = emptyList(),
+    val fans: Int = 46,
 )
 
 @Serializable
@@ -119,4 +141,38 @@ data class World(
     val mustTakeJob: Boolean = false,
     val midSeasonOfferYear: Int = -1,
     val marketStamp: String = "",
+    val listings: List<SaleListing> = emptyList(),
+    val sponsorOffers: List<SponsorOffer> = emptyList(),
+    val lastLedger: MatchdayLedger? = null,
+    val weeklyReports: List<WeeklyReport> = emptyList(),
+)
+
+@Serializable
+data class InjuryLine(
+    val playerName: String,
+    val kindLabel: String,
+    val severityLabel: String,
+    val matchdays: Int,
+    val because: String,
+)
+
+@Serializable
+data class FormLine(
+    val playerName: String,
+    val mediaBefore: Int,
+    val mediaAfter: Int,
+    val reason: String,
+)
+
+@Serializable
+data class WeeklyReport(
+    val id: String,
+    val round: Int,
+    val seasonYear: Int,
+    val injuries: List<InjuryLine> = emptyList(),
+    val recoveries: List<String> = emptyList(),
+    val rises: List<FormLine> = emptyList(),
+    val drops: List<FormLine> = emptyList(),
+    val warnings: List<String> = emptyList(),
+    val read: Boolean = false,
 )

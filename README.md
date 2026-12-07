@@ -4,7 +4,7 @@ Eres el entrenador del **CB Patio Sur** de Valdeolmos, no el dueño. Empiezas en
 
 Los nombres de ligas, clubes y jugadores son inventados. No hay marcas ni plantillas reales.
 
-## Qué hay en esta versión (0.2.0)
+## Qué hay en esta versión (0.3.0)
 
 - Seis categorías de diez equipos, de abajo arriba: **Liga del Patio**, **Liga Autonómica**, **Primera Nacional**, **División de Plata**, **División de Oro** y **Liga Magna**. Ida y vuelta (18 jornadas). Ascienden dos y descienden dos.
 - El dinero de la barra es el **presupuesto del club**. Cada jornada se cobran fichas, viaje y mantenimiento. La taquilla entra en casa. Si te pasas de presupuesto, baja la moral y el consejo puede obligar a vender.
@@ -71,12 +71,15 @@ La app se llama **Patio Basket** y no pide internet.
 
 ## Cómo se juega
 
-- En **Inicio** está el presupuesto, el objetivo del consejo y el balón. El toque ingresa poco: en la Liga del Patio una plantilla normal ronda los 15–25 € por toque, y a partir de cierto nivel de plantilla crece más despacio. La tienda y el árbol de economía lo suben.
-- Cada **jornada** resta la parte de las fichas, el viaje (180 € abajo, 2.600 € en la Magna) y el mantenimiento. En casa entra la taquilla (unos 1.050 € abajo; el pabellón la multiplica).
+- En **Inicio** el fondo es el parquet. Arriba, una franja azul marino con el presupuesto, la liga y el puesto, la temporada, la afición, la reputación y el buzón (el número rojo son ofertas). El balón naranja sigue sumando poco: en la Liga del Patio una plantilla normal ronda los 15–25 € por toque. Debajo van el quinteto, el próximo rival y el botón de jugar la jornada.
+- Cada **jornada** abre el desglose: taquilla, tienda, prima, patrocinio, fichas, viaje (180 € abajo, 2.600 € en la Magna) y mantenimiento. La entrada se pone en Liga. En el Patio el precio justo ronda los 3 € y el aforo parte de 160 localidades: subir el precio llena menos y enfada a la afición. El patrocinio de camiseta abajo anda por unas decenas de euros por jornada, no por miles. Nada de esto acorta la subida a la Magna.
 - El tope salarial de la Liga del Patio es 36.000 €. En la Liga Magna, 1.200.000 €. No se ficha por encima.
 - **Mercado**: en la ventana puedes ofertar, aceptar o contraofertar. Las subastas duran dos jornadas. La IA puja de una en una. Si la puja final no llega a la reserva, no hay venta.
 - **Instalaciones**: el primer nivel del pabellón en el Patio cuesta 4.500 €. Del 3 en adelante la obra tarda dos jornadas. El consejo autoriza 12.000 € de obra al año abajo y 280.000 € en la Magna.
-- **Entrenador**: un partido da 1 punto de conocimiento y una victoria 3. El primer nodo cuesta 2; luego 4, 7 y 10, y cada uno pide el anterior. Al cerrar la temporada, si no cumples el objetivo y además desciendes o acabas en los dos últimos, te destituyen.
+- **Entrenador**: un partido da 1 punto de conocimiento y una victoria 3. El primer nodo cuesta 2; luego 4, 7 y 10, y cada uno pide el anterior. El sueldo personal y los años de contrato van aparte del presupuesto del club. Si cumples el objetivo y la directiva confía, sube la nómina y renuevan. Si fallas, bajan el sueldo o no renuevan. Las ofertas de otros banquillos enseñan su sueldo y caducan en jornadas.
+- La **afición** (0–100) sube con victorias, entradas justas y ascensos, y baja con derrotas, entradas caras o vender a un ídolo. Mueve un poco el aforo, la tienda y la paciencia del consejo. La confianza de la directiva pesa en la renovación y en el despido: un descenso sigue costando el banquillo.
+- Puedes poner a un jugador a la venta o en subasta en cualquier momento. Sigue en el quinteto hasta que se cierre el trato, y el trato solo se firma con el mercado abierto. La bandeja junta ofertas de banquillo, pujas por tus jugadores, patrocinios y el **parte semanal**.
+- Cada jornada el parte cuenta lesiones (tipo, gravedad y jornadas, con el peso de la fatiga, el gimnasio y los médicos), altas, subidas y bajadas de media, y avisos de fatiga o sanción. Un lesionado no entra en el quinteto y baja el toque. En Plantilla se puede dejar a un jugador en descanso para que recupere. El buzón marca los partes sin leer.
 
 ## Hoja de ruta
 

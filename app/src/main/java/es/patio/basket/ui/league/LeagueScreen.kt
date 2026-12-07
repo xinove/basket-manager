@@ -31,6 +31,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import es.patio.basket.game.club
+import es.patio.basket.game.facilities.facilityLevel
 import es.patio.basket.game.league.StandingRow
 import es.patio.basket.game.match.startingFive
 import es.patio.basket.game.league.standings
@@ -60,6 +61,7 @@ fun LeagueScreen(
     onPlayRound: () -> Unit,
     onCloseSeason: () -> Unit,
     onTactics: (Tactics) -> Unit,
+    onTicket: (Int) -> Unit,
 ) {
     val userTier = world.userTier()
     var selectedIndex by remember(world.seasonYear, userTier.index) {
@@ -101,11 +103,20 @@ fun LeagueScreen(
 
         val round = world.nextRoundToPlay()
         if (round != null) {
+            val price = user.ticketEuros.let { saved ->
+                if (saved > 0) saved else es.patio.basket.game.economy.fairTicket(userTier.index, user.facilityLevel("pabellon"))
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Entrada", style = MaterialTheme.typography.titleSmall)
+                Button(onClick = { onTicket(price - 1) }) { Text("−") }
+                Text("$price €", style = MaterialTheme.typography.titleMedium)
+                Button(onClick = { onTicket(price + 1) }) { Text("+") }
+            }
             Button(onClick = onPlayRound, modifier = Modifier.fillMaxWidth()) {
-                Text("Simular jornada $round")
+                Text("Jugar jornada $round")
             }
             Text(
-                text = "Se juegan a la vez las tres categorías.",
+                text = "Se juegan a la vez las seis ligas.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

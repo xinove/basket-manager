@@ -27,6 +27,18 @@ private const val NUMBER = 0xFFF6E7C8.toInt()
 private const val EYE = 0xFF1A120C.toInt()
 private val EYE_WHITE = argb(255, 248, 244, 230)
 
+fun jerseyNumber(playerId: String): Int {
+    val rng = PixelRng(pixelSeed(playerId))
+    rng.next(6)
+    rng.next(8)
+    rng.next(8)
+    rng.next(5)
+    rng.next(4)
+    rng.next(2)
+    rng.next(3)
+    return rng.next(99) + 1
+}
+
 fun playerPortrait(playerId: String, team: TeamColors): PixelGrid {
     val rng = PixelRng(pixelSeed(playerId))
     val skin = skins[rng.next(skins.size)]

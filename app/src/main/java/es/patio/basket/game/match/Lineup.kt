@@ -6,8 +6,12 @@ import es.patio.basket.game.model.Position
 import es.patio.basket.game.rating.overallOf
 
 fun startingFive(club: Club): List<Player> {
-    val healthy = club.players.filter { it.available }
-    val pool = if (healthy.size >= 5) healthy else club.players
+    val eligible = club.players.filter { it.available && !it.resting }
+    val pool = when {
+        eligible.size >= 5 -> eligible
+        club.players.any { it.available } -> club.players.filter { it.available }
+        else -> club.players
+    }
     val remaining = pool.toMutableList()
     val chosen = mutableListOf<Player>()
     for (position in Position.entries) {

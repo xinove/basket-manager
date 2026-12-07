@@ -2,6 +2,7 @@ package es.patio.basket.ui.theme
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
@@ -19,15 +20,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import es.patio.basket.R
 
-private val Navy = Color(0xFF0B1220)
-private val NavyRaised = Color(0xFF162033)
-private val NavyHigh = Color(0xFF243044)
+private val WoodDark = Color(0xFF3A2416)
+private val Wood = Color(0xFF5C3A24)
+private val WoodLight = Color(0xFF7A4E30)
 private val Hardwood = Color(0xFFC4894F)
-private val Cream = Color(0xFFF4E7C8)
-private val CreamMuted = Color(0xFFC9BBA6)
+private val Cream = Color(0xFFFFF3DE)
+private val CreamMuted = Color(0xFFE4CBA6)
 private val Orange = Color(0xFFFF8A1F)
 private val Ink = Color(0xFF1A1208)
-private val Line = Color(0xFF3D4C66)
+private val Line = Color(0xFFE8D3A4)
 
 private val PatioColors = darkColorScheme(
     primary = Orange,
@@ -38,11 +39,11 @@ private val PatioColors = darkColorScheme(
     onSecondary = Ink,
     secondaryContainer = Color(0xFF4A3018),
     onSecondaryContainer = Cream,
-    background = Navy,
+    background = WoodDark,
     onBackground = Cream,
-    surface = NavyRaised,
+    surface = Wood,
     onSurface = Cream,
-    surfaceVariant = NavyHigh,
+    surfaceVariant = WoodLight,
     onSurfaceVariant = CreamMuted,
     outline = Line,
     error = Color(0xFFFFB4AB),
@@ -56,6 +57,8 @@ private val PatioTypography: Typography = Typography().let { base ->
         headlineLarge = TextStyle(fontFamily = Pixel, fontSize = 22.sp, lineHeight = 30.sp),
         headlineMedium = TextStyle(fontFamily = Pixel, fontSize = 16.sp, lineHeight = 24.sp),
         titleLarge = TextStyle(fontFamily = Pixel, fontSize = 14.sp, lineHeight = 20.sp),
+        titleSmall = TextStyle(fontFamily = Pixel, fontSize = 10.sp, lineHeight = 14.sp),
+        labelSmall = TextStyle(fontFamily = Pixel, fontSize = 8.sp, lineHeight = 12.sp),
         titleMedium = base.titleMedium,
         bodyLarge = base.bodyLarge,
         bodyMedium = base.bodyMedium,
@@ -83,10 +86,14 @@ fun PatioTheme(content: @Composable () -> Unit) {
 
 @Composable
 fun Modifier.arcadeCard(): Modifier {
-    val shape = RoundedCornerShape(14.dp)
+    val outer = RoundedCornerShape(8.dp)
+    val inner = RoundedCornerShape(5.dp)
     return this
-        .shadow(10.dp, shape, ambientColor = Color(0x99000000), spotColor = Color(0xCC000000))
-        .clip(shape)
-        .background(MaterialTheme.colorScheme.surface)
-        .border(2.dp, MaterialTheme.colorScheme.outline, shape)
+        .shadow(8.dp, outer, ambientColor = Color(0x99000000), spotColor = Color(0xCC000000))
+        .clip(outer)
+        .background(Color(0xFFC4894F))
+        .padding(3.dp)
+        .clip(inner)
+        .background(Color(0xFF12243F))
+        .border(1.dp, Color(0xFFE6D2A2), inner)
 }

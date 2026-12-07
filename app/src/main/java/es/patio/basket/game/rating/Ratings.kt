@@ -22,6 +22,18 @@ fun weightsFor(position: Position): SkillWeights = when (position) {
     Position.PIVOT -> SkillWeights(0.16, 0.08, 0.22, 0.32, 0.22)
 }
 
+fun matchMedia(player: Player): Int {
+    val formAdj = ((player.form - 50) / 5.0).roundToInt()
+    val fitAdj = when {
+        player.injuryMatchdays > 0 || player.suspendedMatchdays > 0 -> -8
+        player.fitness < 50 -> -4
+        player.fitness < 65 -> -2
+        else -> 0
+    }
+    val ageAdj = if (player.age >= 33 && player.fitness < 70) -1 else 0
+    return (overallOf(player) + formAdj + fitAdj + ageAdj).coerceIn(1, 99)
+}
+
 fun overallOf(player: Player): Int {
     val weights = weightsFor(player.position)
     val raw = player.shooting * weights.shooting +

@@ -4,6 +4,7 @@ import es.patio.basket.game.calendar.CalendarGenerator
 import es.patio.basket.game.coach.CoachCareer
 import es.patio.basket.game.coach.SkillTree
 import es.patio.basket.game.facilities.facilityLevel
+import es.patio.basket.game.market.Sponsors
 import es.patio.basket.game.model.Club
 import es.patio.basket.game.model.DefenseStyle
 import es.patio.basket.game.model.KeyPlay
@@ -95,6 +96,7 @@ object Season {
         )
         val reviewed = CoachCareer.review(advanced, report.userPosition, report.userMoved, random)
         val grant = Pyramid.profile(reviewed.userTier().index).facilityGrant
+        val promoted = report.userMoved == UserMove.ASCENSO
         return SeasonClose(
             world = reviewed.copy(
                 board = reviewed.board.copy(
@@ -102,6 +104,17 @@ object Season {
                     facilityBudgetGranted = grant,
                     yearsLeft = (reviewed.board.yearsLeft - 1).coerceAtLeast(1),
                 ),
+                tiers = reviewed.tiers.map { tier ->
+                    tier.copy(
+                        clubs = tier.clubs.map { club ->
+                            if (club.id != reviewed.userClubId) {
+                                club
+                            } else {
+                                club.copy(sponsors = Sponsors.settle(club.sponsors, report.userPosition, promoted))
+                            }
+                        },
+                    )
+                },
             ),
             report = report,
         )
@@ -187,6 +200,11 @@ object Season {
                         athleticism = drift(player.athleticism, bias, random),
                         fitness = 100,
                         injuryMatchdays = 0,
+                        injuryKind = null,
+                        suspendedMatchdays = 0,
+                        resting = false,
+                        minutesLast = 0,
+                        formTrend = 0,
                     ),
                     tierIndex,
                 )

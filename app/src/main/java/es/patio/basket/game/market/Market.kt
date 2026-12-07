@@ -114,6 +114,9 @@ object Market {
     fun respondToOffer(world: World, offerId: String, accept: Boolean): MarketResult {
         val offer = world.offers.firstOrNull { it.id == offerId && it.status == OfferStatus.PENDIENTE }
             ?: return MarketResult.Blocked("Esa oferta ya no está pendiente.")
+        if (accept && !offer.id.startsWith("forzado") && !world.windowOpen()) {
+            return MarketResult.Blocked("La venta se firma cuando el mercado está abierto.")
+        }
         if (!accept) {
             return MarketResult.Ok(
                 world.copy(offers = world.offers.map { if (it.id == offerId) it.copy(status = OfferStatus.RECHAZADA) else it }),
@@ -212,6 +215,70 @@ object Market {
         return resolved.copy(auctions = resolved.auctions.filter { it.roundsLeft > 0 })
     }
 
+    fun listPlayer(world: World, playerId: String, askingPrice: Long, auction: Boolean): MarketResult {
+        val club = world.userClub()
+        val player = club.players.firstOrNull { it.id == playerId }
+            ?: return MarketResult.Blocked("Ese jugador no está en tu plantilla.")
+        if (club.players.size <= Pyramid.MIN_SQUAD) {
+            return MarketResult.Blocked("No puedes bajar de ${Pyramid.MIN_SQUAD} jugadores.")
+        }
+        if (world.listings.any { it.playerId == playerId }) {
+            return MarketResult.Blocked("Ya está en el escaparate.")
+        }
+        val listing = es.patio.basket.game.model.SaleListing(playerId, askingPrice.coerceAtLeast(500L), auction)
+        val noted = world.copy(
+            listings = world.listings + listing,
+            messages = listOf("${player.fullName} sale al mercado por ${listing.askingPrice} €.") + world.messages,
+        )
+        if (!auction) return MarketResult.Ok(noted, "En el escaparate. La venta se cierra con el mercado abierto.")
+        val lot = AuctionLot(
+            id = "subasta-propia-${player.id}",
+            player = player,
+            sellerClubId = club.id,
+            reserveEuros = listing.askingPrice,
+            incrementEuros = (listing.askingPrice / 8).coerceAtLeast(400L),
+            roundsLeft = 2,
+            held = true,
+        )
+        return MarketResult.Ok(
+            noted.copy(auctions = noted.auctions + lot),
+            "Entra en subasta. Sigue jugando hasta que se cierre.",
+        )
+    }
+
+    fun withdrawListing(world: World, playerId: String): World {
+        return world.copy(
+            listings = world.listings.filter { it.playerId != playerId },
+            auctions = world.auctions.filter { !(it.held && it.player.id == playerId) },
+            messages = listOf("Retiras al jugador del mercado.") + world.messages,
+        )
+    }
+
+    fun chaseListings(world: World): World {
+        if (!world.windowOpen()) return world
+        var next = world
+        for (listing in world.listings.filter { !it.asAuction }) {
+            if (next.offers.any { it.playerId == listing.playerId && it.status == OfferStatus.PENDIENTE }) continue
+            val buyer = next.tiers.flatMap { it.clubs }
+                .filter { it.id != next.userClubId && it.budgetEuros >= (listing.askingPrice * 0.9).toLong() && it.players.size < Pyramid.MAX_SQUAD }
+                .maxByOrNull { it.budgetEuros }
+                ?: continue
+            next = next.copy(
+                offers = next.offers + TransferOffer(
+                    id = "compra-${listing.playerId}-${next.seasonYear}-${next.offers.size}",
+                    bidderClubId = buyer.id,
+                    ownerClubId = next.userClubId,
+                    playerId = listing.playerId,
+                    fee = listing.askingPrice,
+                    salaryPerSeason = next.userClub().players.first { it.id == listing.playerId }.salaryEuros,
+                    years = 2,
+                    roundsLeft = 3,
+                ),
+            )
+        }
+        return next
+    }
+
     fun seedAuctions(world: World, random: kotlin.random.Random): World {
         if (world.auctions.isNotEmpty()) return world
         val donors = world.tiers.flatMap { it.clubs }
@@ -236,14 +303,17 @@ object Market {
     private fun closeLot(world: World, lot: AuctionLot): World {
         val leader = lot.leaderClubId
         if (leader == null || lot.bidEuros < lot.reserveEuros) {
+            val cleared = world.copy(listings = world.listings.filter { it.playerId != lot.player.id })
+            if (lot.held) return cleared
             val back = lot.sellerClubId
             return if (back == null) {
-                world.copy(freeAgents = world.freeAgents + lot.player)
+                cleared.copy(freeAgents = cleared.freeAgents + lot.player)
             } else {
-                addToClub(world, back, lot.player)
+                addToClub(cleared, back, lot.player)
             }
         }
-        return when (val deal = sign(world, lot.player, null, leader, lot.bidEuros, lot.player.salaryEuros, lot.player.contractYears.coerceAtLeast(1))) {
+        val fromClub = if (lot.held) lot.sellerClubId else null
+        return when (val deal = sign(world, lot.player, fromClub, leader, lot.bidEuros, lot.player.salaryEuros, lot.player.contractYears.coerceAtLeast(1))) {
             is MarketResult.Ok -> deal.world.copy(
                 messages = listOf("${lot.player.fullName} se va por ${lot.bidEuros} €.") + deal.world.messages,
             )
@@ -292,7 +362,24 @@ object Market {
         next = credit(next, fromClubId, fee)
         next = debit(next, toClubId, fee)
         next = addToClub(next, toClubId, hired)
-        next = next.copy(offers = next.offers.filter { it.playerId != player.id })
+        val favourite = fromClubId == world.userClubId &&
+            es.patio.basket.game.rating.overallOf(player) >= 58 &&
+            player.morale >= 70
+        next = next.copy(
+            offers = next.offers.filter { it.playerId != player.id },
+            listings = next.listings.filter { it.playerId != player.id },
+        )
+        if (favourite) {
+            next = next.copy(
+                tiers = next.tiers.map { tier ->
+                    tier.copy(
+                        clubs = tier.clubs.map { club ->
+                            if (club.id == fromClubId) club.copy(fans = (club.fans - 8).coerceAtLeast(0)) else club
+                        },
+                    )
+                },
+            )
+        }
         return MarketResult.Ok(next, "${hired.fullName} ficha por $salary €, $years años.")
     }
 
