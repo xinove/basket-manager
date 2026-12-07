@@ -88,6 +88,22 @@ class GameViewModel(private val repository: GameRepository) : ViewModel() {
 
     fun acceptJob(offerId: String) = update { GameActions.acceptJob(it, offerId) }
 
+    fun listPlayer(playerId: String, asking: Long, auction: Boolean) = update {
+        GameActions.listPlayer(it, playerId, asking, auction)
+    }
+
+    fun withdrawPlayer(playerId: String) = update { GameActions.withdrawPlayer(it, playerId) }
+
+    fun setTicket(price: Int) = update { GameActions.setTicket(it, price) }
+
+    fun acceptSponsor(offerId: String) = update { GameActions.acceptSponsor(it, offerId) }
+
+    fun rejectSponsor(offerId: String) = update { GameActions.rejectSponsor(it, offerId) }
+
+    fun negotiateSponsor(offerId: String) = update { GameActions.negotiateSponsor(it, offerId) }
+
+    fun dismissLedger() = update { GameActions.dismissLedger(it) }
+
     fun trade(userPlayerId: String, theirPlayerId: String, cash: Long) = update {
         GameActions.trade(it, userPlayerId, theirPlayerId, cash)
     }

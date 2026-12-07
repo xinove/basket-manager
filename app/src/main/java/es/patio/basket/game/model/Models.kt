@@ -74,6 +74,9 @@ data class Club(
     val tactics: Tactics = Tactics(),
     val budgetEuros: Long = 0,
     val facilities: List<FacilityLevel> = emptyList(),
+    val ticketEuros: Int = 0,
+    val sponsors: List<SponsorDeal> = emptyList(),
+    val fans: Int = 46,
 )
 
 @Serializable
@@ -119,4 +122,7 @@ data class World(
     val mustTakeJob: Boolean = false,
     val midSeasonOfferYear: Int = -1,
     val marketStamp: String = "",
+    val listings: List<SaleListing> = emptyList(),
+    val sponsorOffers: List<SponsorOffer> = emptyList(),
+    val lastLedger: MatchdayLedger? = null,
 )

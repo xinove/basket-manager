@@ -198,6 +198,69 @@ fun launcherHoop(): PixelGrid {
     return canvas.toGrid()
 }
 
+fun navInstalaciones(): PixelGrid = mask(
+    listOf(
+        "................",
+        ".....oooooo.....",
+        "....oooooooo....",
+        "...oooooooooo...",
+        "...ooo####ooo...",
+        "...ooo#oo#ooo...",
+        "...ooo####ooo...",
+        "....oooooooo....",
+        "......#oo#......",
+        "......#oo#......",
+        ".....######.....",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+    ),
+)
+
+fun navEntrenador(): PixelGrid = mask(
+    listOf(
+        "................",
+        "......oooo......",
+        ".....oooooo.....",
+        ".....o#o#o......",
+        ".....ooooo......",
+        "......oooo......",
+        "....########....",
+        "...#oooooooo#...",
+        "..############..",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+    ),
+)
+
+fun statusGlyph(kind: String): PixelGrid = when (kind) {
+    "euro" -> mask(listOf("########", "##oooo##", "#o####o#", "#oooooo#", "#o####o#", "##oooo##", "########", "........"))
+    "heart" -> mask(listOf("........", ".oo..oo.", "oooooooo", "oooooooo", ".oooooo.", "..oooo..", "...oo...", "........"))
+    "star" -> mask(listOf("...oo...", "..oooo..", "oooooooo", ".oooooo.", "..o..o..", ".oo..oo.", "o......o", "........"))
+    "mail" -> mask(listOf("########", "#oooooo#", "#o#oo#o#", "#oo##oo#", "#oooooo#", "#oooooo#", "########", "........"))
+    "calendar" -> mask(listOf("o##oo##o", "########", "#oooooo#", "#o#oo#o#", "#oooooo#", "#o#oo#o#", "########", "........"))
+    "up" -> mask(listOf("...oo...", "..oooo..", ".oooooo.", "...oo...", "...oo...", "...oo...", "...oo...", "........"))
+    else -> mask(listOf("...oo...", "...oo...", "...oo...", "...oo...", ".oooooo.", "..oooo..", "...oo...", "........"))
+}
+
+fun sponsorLogo(brand: String): PixelGrid {
+    val canvas = PixelCanvas(16, 10)
+    val random = PixelRng(pixelSeed(brand))
+    canvas.fill(0, 0, 16, 10, argb(30 + random.next(160), 40 + random.next(90), 20 + random.next(40)))
+    canvas.fill(2, 2, 4, 6, argb(255, 243, 222))
+    canvas.fill(8, 2, 5, 6, argb(255, 243, 222))
+    canvas.plot(4, 4, argb(20, 20, 20))
+    canvas.plot(11, 4, argb(20, 20, 20))
+    return canvas.toGrid()
+}
+
 fun facilityIcon(id: String): PixelGrid {
     val raw = when (id) {
     "pabellon" -> mask(listOf("....######....", "...#oooooo#...", "..#oooooooo#..", "..#oo####oo#..", "..#oo#oo#oo#..", "..#oo####oo#..", "...#oooooo#...", "....######....", ".....#oo#.....", ".....#oo#.....", "....#####.....", "..............", "..............", ".............."))

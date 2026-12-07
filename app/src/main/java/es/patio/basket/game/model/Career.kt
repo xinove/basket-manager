@@ -18,6 +18,9 @@ data class Coach(
     val knowledge: Int = 0,
     val unlocked: Set<String> = emptySet(),
     val seasons: Int = 0,
+    val salaryPerSeason: Long = 4_200,
+    val contractYears: Int = 2,
+    val personalEuros: Long = 800,
 )
 
 @Serializable
@@ -32,6 +35,7 @@ data class BoardDeal(
     val objectives: List<BoardObjective> = emptyList(),
     val facilityBudgetLeft: Long = 0,
     val facilityBudgetGranted: Long = 0,
+    val confidence: Int = 55,
 )
 
 @Serializable
@@ -50,6 +54,7 @@ data class TransferOffer(
     val status: OfferStatus = OfferStatus.PENDIENTE,
     val counterFee: Long? = null,
     val counterSalary: Long? = null,
+    val roundsLeft: Int = 4,
 )
 
 @Serializable
@@ -62,6 +67,7 @@ data class AuctionLot(
     val leaderClubId: String? = null,
     val incrementEuros: Long,
     val roundsLeft: Int,
+    val held: Boolean = false,
 )
 
 @Serializable
@@ -73,6 +79,8 @@ data class JobOffer(
     val tierName: String,
     val years: Int,
     val objectives: List<BoardObjective>,
+    val roundsLeft: Int = 4,
+    val salaryPerSeason: Long = 4_200,
 )
 
 @Serializable
@@ -94,6 +102,65 @@ data class TierCup(
 )
 
 enum class TransferWindow { PRETEMPORADA, INVIERNO, CERRADO }
+
+@Serializable
+data class SaleListing(
+    val playerId: String,
+    val askingPrice: Long,
+    val asAuction: Boolean = false,
+)
+
+@Serializable
+enum class SponsorSlot { CAMISETA, VALLAS, NAMING }
+
+@Serializable
+enum class SponsorClause { NINGUNA, TOP_4, ASCENSO }
+
+@Serializable
+data class SponsorOffer(
+    val id: String,
+    val brand: String,
+    val slot: SponsorSlot,
+    val perMatchday: Long,
+    val winBonus: Long,
+    val seasons: Int,
+    val clause: SponsorClause,
+    val roundsLeft: Int = 4,
+)
+
+@Serializable
+data class SponsorDeal(
+    val brand: String,
+    val slot: SponsorSlot,
+    val perMatchday: Long,
+    val winBonus: Long,
+    val seasonsLeft: Int,
+    val clause: SponsorClause,
+)
+
+@Serializable
+data class MatchdayLedger(
+    val round: Int,
+    val opponent: String,
+    val atHome: Boolean,
+    val pointsFor: Int,
+    val pointsAgainst: Int,
+    val won: Boolean,
+    val ticketPrice: Int,
+    val attendance: Int,
+    val capacity: Int,
+    val tickets: Long,
+    val merch: Long,
+    val prize: Long,
+    val sponsor: Long,
+    val wages: Long,
+    val travel: Long,
+    val upkeep: Long,
+) {
+    val income: Long get() = tickets + merch + prize + sponsor
+    val costs: Long get() = wages + travel + upkeep
+    val net: Long get() = income - costs
+}
 
 enum class SkillBranch(val label: String) {
     TACTICA("Táctica"),

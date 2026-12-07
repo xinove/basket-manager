@@ -32,7 +32,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import es.patio.basket.game.coach.SkillTree
 import es.patio.basket.game.economy.eurosPerTap
+import es.patio.basket.game.economy.marketValue
+import es.patio.basket.game.economy.tapWithout
+import es.patio.basket.game.facilities.facilityLevel
+import es.patio.basket.game.userTier
 import es.patio.basket.game.model.Player
 import es.patio.basket.game.model.World
 import es.patio.basket.game.rating.overallOf
@@ -46,7 +51,11 @@ import es.patio.basket.ui.toEuros
 import kotlin.math.roundToInt
 
 @Composable
-fun RosterScreen(world: World) {
+fun RosterScreen(
+    world: World,
+    onList: (String, Long, Boolean) -> Unit,
+    onWithdraw: (String) -> Unit,
+) {
     val club = world.userClub()
     val colors = remember(club.id) { TeamPalettes.of(club.id) }
     val players = club.players.sortedWith(
@@ -90,9 +99,11 @@ fun RosterScreen(world: World) {
     if (selected != null) {
         PlayerDetail(
             player = selected,
-            clubId = club.id,
+            world = world,
             trim = colors.trim,
             onDismiss = { selectedId = null },
+            onList = onList,
+            onWithdraw = onWithdraw,
         )
     }
 }
@@ -140,9 +151,26 @@ private fun PlayerRow(player: Player, clubId: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun PlayerDetail(player: Player, clubId: String, trim: Int, onDismiss: () -> Unit) {
+private fun PlayerDetail(
+    player: Player,
+    world: World,
+    trim: Int,
+    onDismiss: () -> Unit,
+    onList: (String, Long, Boolean) -> Unit,
+    onWithdraw: (String) -> Unit,
+) {
+    val clubId = world.userClubId
     val colors = remember(clubId) { TeamPalettes.of(clubId) }
     val portrait = remember(player.id, clubId) { playerPortrait(player.id, colors) }
+    val listed = world.listings.any { it.playerId == player.id }
+    val impact = tapWithout(
+        world.userClub().players,
+        player.id,
+        world.userTier().index,
+        SkillTree.tapMultiplier(world.coach),
+        world.userClub().facilityLevel("tienda"),
+    )
+    val price = marketValue(player, world.userTier().index)
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             shape = RoundedCornerShape(16.dp),
@@ -181,6 +209,15 @@ private fun PlayerDetail(player: Player, clubId: String, trim: Int, onDismiss: (
                 SkillBar("Defensa", player.defense)
                 SkillBar("Rebote", player.rebounding)
                 SkillBar("Físico", player.athleticism)
+                Text("Si se va, cada toque baja ${impact.toEuros()}.")
+                if (listed) {
+                    TextButton(onClick = { onWithdraw(player.id) }) { Text("Retirar del mercado") }
+                } else {
+                    TextButton(onClick = { onList(player.id, price, false) }) {
+                        Text("Poner a la venta por ${price.toEuros()}")
+                    }
+                    TextButton(onClick = { onList(player.id, price, true) }) { Text("Subastar") }
+                }
                 TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End)) {
                     Text("Cerrar")
                 }
