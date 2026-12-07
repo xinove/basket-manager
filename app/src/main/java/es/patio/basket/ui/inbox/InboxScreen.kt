@@ -49,6 +49,21 @@ fun InboxScreen(
     ) {
         TextButton(onClick = onBack) { Text("Volver") }
         Text("Bandeja", style = MaterialTheme.typography.headlineMedium)
+        Text("Retiradas", style = MaterialTheme.typography.titleMedium)
+        val notes = world.retirements.take(8)
+        if (notes.isEmpty()) Text("Nadie ha anunciado el adiós.")
+        notes.forEach { note ->
+            val crestColors = remember(note.clubId) { es.patio.basket.pixel.TeamPalettes.of(note.clubId) }
+            val portrait = remember(note.playerId) { es.patio.basket.pixel.playerPortrait(note.playerId, crestColors) }
+            Row(Modifier.fillMaxWidth().arcadeCard().padding(8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                es.patio.basket.ui.pixel.PixelImage(portrait, Modifier.size(48.dp), note.playerName)
+                Column {
+                    Text(if (note.announced) "Anuncia retirada" else "Retirada", style = MaterialTheme.typography.titleSmall)
+                    Text("${note.playerName}, ${note.age} · ${note.clubName}")
+                    if (note.idol) Text("La afición se despide.")
+                }
+            }
+        }
         Text("Parte semanal", style = MaterialTheme.typography.titleMedium)
         if (world.weeklyReports.isEmpty()) Text("El cuerpo técnico aún no ha entregado el parte.")
         world.weeklyReports.forEach { report ->

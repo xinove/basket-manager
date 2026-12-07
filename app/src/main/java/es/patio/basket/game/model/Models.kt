@@ -146,6 +146,22 @@ data class World(
     val sponsorOffers: List<SponsorOffer> = emptyList(),
     val lastLedger: MatchdayLedger? = null,
     val weeklyReports: List<WeeklyReport> = emptyList(),
+    val retirements: List<RetirementNote> = emptyList(),
+    val toast: String? = null,
+)
+
+@Serializable
+data class RetirementNote(
+    val id: String,
+    val seasonYear: Int,
+    val playerId: String,
+    val playerName: String,
+    val age: Int,
+    val clubId: String,
+    val clubName: String,
+    val idol: Boolean = false,
+    val announced: Boolean = false,
+    val read: Boolean = false,
 )
 
 @Serializable

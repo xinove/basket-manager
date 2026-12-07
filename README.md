@@ -72,7 +72,7 @@ La app se llama **Patio Basket** y no pide internet.
 ## Cómo se juega
 
 - En **Inicio** el fondo es el parquet. Arriba, una franja azul marino con el presupuesto, la liga y el puesto, la temporada, la afición, la reputación y el buzón (el número rojo son ofertas). El balón naranja sigue sumando poco: en la Liga del Patio una plantilla normal ronda los 15–25 € por toque. Debajo van el quinteto, el próximo rival y el botón de jugar la jornada.
-- Cada **jornada** abre el desglose: taquilla, tienda, prima, patrocinio, fichas, viaje (180 € abajo, 2.600 € en la Magna) y mantenimiento. La entrada se pone en Liga. En el Patio el precio justo ronda los 3 € y el aforo parte de 160 localidades: subir el precio llena menos y enfada a la afición. El patrocinio de camiseta abajo anda por unas decenas de euros por jornada, no por miles. Nada de esto acorta la subida a la Magna.
+- Cada **jornada** abre el resultado en una tarjeta del partido: marcador, figura, economía (sin filas a cero) y el parte. La entrada se cambia con + y − en el próximo partido o en ese resumen. En el Patio el precio justo son 8 € y sube con la categoría. Una victoria en casa, con la entrada en su sitio, puede dejar el balance en positivo; la subida a la Magna sigue siendo larga.
 - El tope salarial de la Liga del Patio es 36.000 €. En la Liga Magna, 1.200.000 €. No se ficha por encima.
 - **Mercado**: en la ventana puedes ofertar, aceptar o contraofertar. Las subastas duran dos jornadas. La IA puja de una en una. Si la puja final no llega a la reserva, no hay venta.
 - **Instalaciones**: el primer nivel del pabellón en el Patio cuesta 4.500 €. Del 3 en adelante la obra tarda dos jornadas. El consejo autoriza 12.000 € de obra al año abajo y 280.000 € en la Magna.

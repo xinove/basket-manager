@@ -1,5 +1,7 @@
 package es.patio.basket.game
 
+import es.patio.basket.game.career.CareerProgress
+import es.patio.basket.game.career.Retirement
 import es.patio.basket.game.coach.CoachCareer
 import es.patio.basket.game.coach.SkillTree
 import es.patio.basket.game.economy.eurosPerTap
@@ -36,7 +38,7 @@ object GameActions {
             tapBonus = SkillTree.tapMultiplier(world.coach),
             shopLevel = club.facilityLevel("tienda"),
         )
-        return world.setUserBudget(world.moneyEuros + gain)
+        return CareerProgress.sync(CareerProgress.recordTap(world.setUserBudget(world.moneyEuros + gain)))
     }
 
     fun updateTactics(world: World, tactics: Tactics): World = world.updateClub(world.userClubId) { it.copy(tactics = tactics) }
@@ -138,10 +140,19 @@ object GameActions {
             val offer = Sponsors.roll(working, Random(matchSeed(working.seasonYear, "publi$round")))
             if (offer != null) working = working.copy(sponsorOffers = working.sponsorOffers + offer)
         }
-        return working
+        val won = working.lastLedger?.won == true
+        val lineup = es.patio.basket.game.match.lineupScore(working.userClub())
+        working = CareerProgress.recordMatch(working, won, lineup)
+        working = Retirement.announce(working)
+        return CareerProgress.sync(working)
     }
 
-    fun closeSeason(world: World, random: Random): SeasonClose = Season.close(world, random)
+    fun closeSeason(world: World, random: Random): SeasonClose {
+        val closed = Season.close(world, random)
+        return closed.copy(world = CareerProgress.sync(closed.world))
+    }
+
+    fun dismissToast(world: World): World = world.copy(toast = null)
 
     fun listPlayer(world: World, playerId: String, asking: Long, auction: Boolean): World =
         applyMarket(world) { Market.listPlayer(it, playerId, asking, auction) }
@@ -178,7 +189,10 @@ object GameActions {
         }
 
     fun markReportsRead(world: World): World =
-        world.copy(weeklyReports = world.weeklyReports.map { it.copy(read = true) })
+        world.copy(
+            weeklyReports = world.weeklyReports.map { it.copy(read = true) },
+            retirements = world.retirements.map { it.copy(read = true) },
+        )
 
     private fun expirePaper(world: World): World {
         return world.copy(

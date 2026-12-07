@@ -25,6 +25,31 @@ import org.junit.Test
 
 class MatchdayBalanceTest {
     @Test
+    fun la_entrada_del_patio_deja_en_positivo_una_victoria_en_casa() {
+        assertEquals(8, fairTicket(5, 0))
+        assertTrue(fairTicket(0, 0) > fairTicket(5, 0))
+        val ledger = matchdayLedger(
+            round = 1,
+            opponent = "Rayo",
+            atHome = true,
+            pointsFor = 78,
+            pointsAgainst = 70,
+            won = true,
+            tierIndex = 5,
+            pavilionLevel = 0,
+            shopLevel = 0,
+            ticketEuros = 0,
+            morale = 72,
+            fans = 50,
+            wagesPerRound = 800,
+            upkeep = 0,
+            sponsor = 0,
+        )
+        assertEquals(8, ledger.ticketPrice)
+        assertTrue(ledger.net > 0)
+    }
+
+    @Test
     fun el_precio_de_la_entrada_baja_el_aforo_sin_pasarse_del_pabellon() {
         val capacity = pavilionCapacity(0)
         val fair = fairTicket(5, 0)

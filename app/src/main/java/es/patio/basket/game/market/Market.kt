@@ -316,6 +316,7 @@ object Market {
         return when (val deal = sign(world, lot.player, fromClub, leader, lot.bidEuros, lot.player.salaryEuros, lot.player.contractYears.coerceAtLeast(1))) {
             is MarketResult.Ok -> deal.world.copy(
                 messages = listOf("${lot.player.fullName} se va por ${lot.bidEuros} €.") + deal.world.messages,
+                coach = if (leader == world.userClubId) deal.world.coach.copy(auctionWon = true) else deal.world.coach,
             )
             is MarketResult.Blocked -> world.copy(freeAgents = world.freeAgents + lot.player)
         }
@@ -380,7 +381,19 @@ object Market {
                 },
             )
         }
-        return MarketResult.Ok(next, "${hired.fullName} ficha por $salary €, $years años.")
+        val star = toClubId == world.userClubId && es.patio.basket.game.rating.matchMedia(hired) >= 90
+        val sale = fromClubId == world.userClubId && fee >= 12_000
+        val flagged = if (star || sale) {
+            next.copy(
+                coach = next.coach.copy(
+                    starSigned = next.coach.starSigned || star,
+                    bigSale = next.coach.bigSale || sale,
+                ),
+            )
+        } else {
+            next
+        }
+        return MarketResult.Ok(flagged, "${hired.fullName} ficha por $salary €, $years años.")
     }
 
     private fun capAllows(club: Club, arrival: Player, tierIndex: Int): Boolean {
