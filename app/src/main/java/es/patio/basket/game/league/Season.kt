@@ -200,6 +200,11 @@ object Season {
                         athleticism = drift(player.athleticism, bias, random),
                         fitness = 100,
                         injuryMatchdays = 0,
+                        injuryKind = null,
+                        suspendedMatchdays = 0,
+                        resting = false,
+                        minutesLast = 0,
+                        formTrend = 0,
                     ),
                     tierIndex,
                 )

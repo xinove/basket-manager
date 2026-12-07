@@ -104,6 +104,10 @@ class GameViewModel(private val repository: GameRepository) : ViewModel() {
 
     fun dismissLedger() = update { GameActions.dismissLedger(it) }
 
+    fun setResting(playerId: String, resting: Boolean) = update { GameActions.setResting(it, playerId, resting) }
+
+    fun markReportsRead() = update { GameActions.markReportsRead(it) }
+
     fun trade(userPlayerId: String, theirPlayerId: String, cash: Long) = update {
         GameActions.trade(it, userPlayerId, theirPlayerId, cash)
     }

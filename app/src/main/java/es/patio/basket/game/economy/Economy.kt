@@ -2,6 +2,7 @@ package es.patio.basket.game.economy
 
 import es.patio.basket.game.league.Pyramid
 import es.patio.basket.game.model.Player
+import es.patio.basket.game.rating.matchMedia
 import es.patio.basket.game.rating.overallOf
 import es.patio.basket.game.rating.tapWeight
 import kotlin.math.pow
@@ -48,7 +49,7 @@ fun eurosPerTap(
     if (players.isEmpty()) return 1L
     val quality = players.sumOf { player ->
         val readiness = 0.82 + 0.18 * (player.fitness.coerceIn(0, 100) / 100.0)
-        overallOf(player) * tapWeight(player.position) * readiness
+        matchMedia(player) * tapWeight(player.position) * readiness
     }
     val softened = if (quality <= 240.0) quality else 240.0 + (quality - 240.0) * 0.32
     val tier = Pyramid.profile(tierIndex).tapMultiplier

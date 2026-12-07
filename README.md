@@ -78,7 +78,8 @@ La app se llama **Patio Basket** y no pide internet.
 - **Instalaciones**: el primer nivel del pabellón en el Patio cuesta 4.500 €. Del 3 en adelante la obra tarda dos jornadas. El consejo autoriza 12.000 € de obra al año abajo y 280.000 € en la Magna.
 - **Entrenador**: un partido da 1 punto de conocimiento y una victoria 3. El primer nodo cuesta 2; luego 4, 7 y 10, y cada uno pide el anterior. El sueldo personal y los años de contrato van aparte del presupuesto del club. Si cumples el objetivo y la directiva confía, sube la nómina y renuevan. Si fallas, bajan el sueldo o no renuevan. Las ofertas de otros banquillos enseñan su sueldo y caducan en jornadas.
 - La **afición** (0–100) sube con victorias, entradas justas y ascensos, y baja con derrotas, entradas caras o vender a un ídolo. Mueve un poco el aforo, la tienda y la paciencia del consejo. La confianza de la directiva pesa en la renovación y en el despido: un descenso sigue costando el banquillo.
-- Puedes poner a un jugador a la venta o en subasta en cualquier momento. Sigue en el quinteto hasta que se cierre el trato, y el trato solo se firma con el mercado abierto. La bandeja junta ofertas de banquillo, pujas por tus jugadores y patrocinios.
+- Puedes poner a un jugador a la venta o en subasta en cualquier momento. Sigue en el quinteto hasta que se cierre el trato, y el trato solo se firma con el mercado abierto. La bandeja junta ofertas de banquillo, pujas por tus jugadores, patrocinios y el **parte semanal**.
+- Cada jornada el parte cuenta lesiones (tipo, gravedad y jornadas, con el peso de la fatiga, el gimnasio y los médicos), altas, subidas y bajadas de media, y avisos de fatiga o sanción. Un lesionado no entra en el quinteto y baja el toque. En Plantilla se puede dejar a un jugador en descanso para que recupere. El buzón marca los partes sin leer.
 
 ## Hoja de ruta
 

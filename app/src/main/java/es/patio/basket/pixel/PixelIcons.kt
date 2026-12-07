@@ -240,6 +240,45 @@ fun navEntrenador(): PixelGrid = mask(
     ),
 )
 
+fun markInjury(): PixelGrid = mask(
+    listOf(
+        "#......#",
+        ".#....#.",
+        "..#..#..",
+        "...##...",
+        "...##...",
+        "..#..#..",
+        ".#....#.",
+        "#......#",
+    ),
+)
+
+fun markUp(): PixelGrid = mask(
+    listOf(
+        "...##...",
+        "..####..",
+        ".######.",
+        "...##...",
+        "...##...",
+        "...##...",
+        "...##...",
+        "........",
+    ),
+)
+
+fun markDown(): PixelGrid = mask(
+    listOf(
+        "...##...",
+        "...##...",
+        "...##...",
+        "...##...",
+        ".######.",
+        "..####..",
+        "...##...",
+        "........",
+    ),
+)
+
 fun statusGlyph(kind: String): PixelGrid = when (kind) {
     "euro" -> mask(listOf("########", "##oooo##", "#o####o#", "#oooooo#", "#o####o#", "##oooo##", "########", "........"))
     "heart" -> mask(listOf("........", ".oo..oo.", "oooooooo", "oooooooo", ".oooooo.", "..oooo..", "...oo...", "........"))

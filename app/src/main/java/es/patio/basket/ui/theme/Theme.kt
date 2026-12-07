@@ -2,6 +2,7 @@ package es.patio.basket.ui.theme
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
@@ -85,10 +86,14 @@ fun PatioTheme(content: @Composable () -> Unit) {
 
 @Composable
 fun Modifier.arcadeCard(): Modifier {
-    val shape = RoundedCornerShape(14.dp)
+    val outer = RoundedCornerShape(8.dp)
+    val inner = RoundedCornerShape(5.dp)
     return this
-        .shadow(10.dp, shape, ambientColor = Color(0x99000000), spotColor = Color(0xCC000000))
-        .clip(shape)
-        .background(MaterialTheme.colorScheme.surface)
-        .border(2.dp, MaterialTheme.colorScheme.outline, shape)
+        .shadow(8.dp, outer, ambientColor = Color(0x99000000), spotColor = Color(0xCC000000))
+        .clip(outer)
+        .background(Color(0xFFC4894F))
+        .padding(3.dp)
+        .clip(inner)
+        .background(Color(0xFF12243F))
+        .border(1.dp, Color(0xFFE6D2A2), inner)
 }

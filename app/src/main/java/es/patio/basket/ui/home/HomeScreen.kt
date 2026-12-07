@@ -54,9 +54,11 @@ import es.patio.basket.game.userTier
 import es.patio.basket.pixel.TeamPalettes
 import es.patio.basket.pixel.clubCrest
 import es.patio.basket.pixel.jerseyNumber
-import es.patio.basket.pixel.pixelBasketball
+import es.patio.basket.R
+import es.patio.basket.ui.pixel.PixelAsset
 import es.patio.basket.pixel.playerPortrait
 import es.patio.basket.ui.pixel.PixelImage
+import es.patio.basket.ui.pixel.PortraitWithMarks
 import es.patio.basket.ui.toEuros
 import kotlinx.coroutines.launch
 
@@ -113,12 +115,32 @@ fun HomeScreen(
                     five.forEach { player ->
                         val portrait = remember(player.id, club.id) { playerPortrait(player.id, colors) }
                         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
-                            PixelImage(portrait, Modifier.size(48.dp), player.fullName)
-                            Text(
-                                jerseyNumber(player.id).toString(),
-                                color = colors.trim.let { Color(it) },
-                                style = MaterialTheme.typography.labelSmall,
-                            )
+                            Column(
+                                Modifier
+                                    .padding(horizontal = 2.dp)
+                                    .clip(RoundedCornerShape(3.dp))
+                                    .background(Color(0xFFE6D2A2))
+                                    .padding(2.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                Box(
+                                    Modifier
+                                        .size(48.dp)
+                                        .background(Color(0xFF1A2C4E)),
+                                ) {
+                                    PortraitWithMarks(player, portrait, Modifier.fillMaxSize())
+                                }
+                                Text(
+                                    jerseyNumber(player.id).toString(),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .background(Color(0xFFE07020))
+                                        .padding(vertical = 2.dp),
+                                    color = Color(0xFFFFF6E4),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    textAlign = TextAlign.Center,
+                                )
+                            }
                         }
                     }
                 }
@@ -151,13 +173,16 @@ fun HomeScreen(
             }
         }
         if (round != null) {
-            Button(
-                onClick = onPlay,
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF8A1F), contentColor = Color(0xFF1A1208)),
-                shape = RoundedCornerShape(6.dp),
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(Color(0xFFE07020))
+                    .clickable(onClick = onPlay)
+                    .padding(vertical = 12.dp),
+                contentAlignment = Alignment.Center,
             ) {
-                Text("JUGAR JORNADA", style = MaterialTheme.typography.titleLarge)
+                Text("▶  JUGAR JORNADA  ◀", color = Color(0xFFFFF6E4), style = MaterialTheme.typography.titleLarge)
             }
         } else if (world.seasonOver()) {
             Button(
@@ -182,7 +207,7 @@ fun HomeScreen(
 private fun TapBall(amount: Long, onTap: () -> Unit) {
     val view = LocalView.current
     val scope = rememberCoroutineScope()
-    val ball = remember { pixelBasketball() }
+    val ball = R.drawable.ball_pixel
     val scale = remember { Animatable(1f) }
     val floaters = remember { mutableStateListOf<Int>() }
     var nextId by remember { mutableIntStateOf(0) }
@@ -208,7 +233,7 @@ private fun TapBall(amount: Long, onTap: () -> Unit) {
                 ),
             contentAlignment = Alignment.Center,
         ) {
-            PixelImage(ball, Modifier.fillMaxSize(), "Balón para sumar al presupuesto")
+            PixelAsset(ball, Modifier.fillMaxSize(), "Balón para sumar al presupuesto")
         }
         floaters.forEach { id ->
             Floater(amount, onDone = { floaters.remove(id) })

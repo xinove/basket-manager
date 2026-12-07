@@ -170,5 +170,6 @@ object Sponsors {
 
 fun World.inboxCount(): Int {
     val bids = offers.count { it.ownerClubId == userClubId && it.status == es.patio.basket.game.model.OfferStatus.PENDIENTE }
-    return jobOffers.size + bids + sponsorOffers.size
+    val unread = weeklyReports.count { !it.read }
+    return jobOffers.size + bids + sponsorOffers.size + unread
 }

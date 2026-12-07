@@ -21,7 +21,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -32,15 +31,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.patio.basket.game.league.SeasonReport
 import es.patio.basket.game.league.UserMove
-import es.patio.basket.pixel.PixelGrid
-import es.patio.basket.pixel.argb
-import es.patio.basket.pixel.navEntrenador
-import es.patio.basket.pixel.navInicio
-import es.patio.basket.pixel.navInstalaciones
-import es.patio.basket.pixel.navLiga
-import es.patio.basket.pixel.navMercado
-import es.patio.basket.pixel.navPlantilla
-import es.patio.basket.pixel.tintMarks
+import es.patio.basket.R
+import es.patio.basket.ui.pixel.PixelAsset
 import es.patio.basket.ui.coach.CoachScreen
 import es.patio.basket.ui.inbox.InboxScreen
 import es.patio.basket.ui.status.StatusStrip
@@ -49,17 +41,16 @@ import es.patio.basket.ui.facilities.FacilitiesScreen
 import es.patio.basket.ui.home.HomeScreen
 import es.patio.basket.ui.league.LeagueScreen
 import es.patio.basket.ui.market.MarketScreen
-import es.patio.basket.ui.pixel.PixelImage
 import es.patio.basket.ui.roster.RosterScreen
 
-private enum class Destination(val label: String, val icon: (() -> PixelGrid)?) {
-    INICIO("Inicio", ::navInicio),
-    PLANTILLA("Plantilla", ::navPlantilla),
-    LIGA("Liga", ::navLiga),
-    MERCADO("Mercado", ::navMercado),
-    INSTALACIONES("Instalaciones", ::navInstalaciones),
-    ENTRENADOR("Entrenador", ::navEntrenador),
-    BANDEJA("Bandeja", null),
+private enum class Destination(val label: String, val icon: Int, val iconOff: Int) {
+    INICIO("Inicio", R.drawable.ic_nav_inicio, R.drawable.ic_nav_inicio_off),
+    PLANTILLA("Plantilla", R.drawable.ic_nav_plantilla, R.drawable.ic_nav_plantilla),
+    LIGA("Liga", R.drawable.ic_nav_liga, R.drawable.ic_nav_liga),
+    MERCADO("Mercado", R.drawable.ic_nav_mercado, R.drawable.ic_nav_mercado),
+    INSTALACIONES("Instalaciones", R.drawable.ic_nav_instalaciones, R.drawable.ic_nav_instalaciones),
+    ENTRENADOR("Entrenador", R.drawable.ic_nav_entrenador, R.drawable.ic_nav_entrenador),
+    BANDEJA("Bandeja", 0, 0),
 }
 
 @Composable
@@ -94,14 +85,8 @@ fun PatioApp(viewModel: GameViewModel) {
                         selected = selected,
                         onClick = { destinationName = item.name },
                         icon = {
-                            val icon = remember(item, selected) {
-                                item.icon!!().tintMarks(
-                                    mark = if (selected) argb(26, 18, 8) else argb(255, 243, 222),
-                                    accent = if (selected) argb(26, 18, 8) else argb(255, 138, 31),
-                                )
-                            }
-                            PixelImage(
-                                grid = icon,
+                            PixelAsset(
+                                id = if (selected) item.icon else item.iconOff,
                                 modifier = Modifier.size(26.dp),
                                 contentDescription = item.label,
                             )
@@ -135,6 +120,7 @@ fun PatioApp(viewModel: GameViewModel) {
                     world = world,
                     onList = viewModel::listPlayer,
                     onWithdraw = viewModel::withdrawPlayer,
+                    onRest = viewModel::setResting,
                 )
                 Destination.LIGA -> LeagueScreen(
                     world = world,
@@ -174,6 +160,7 @@ fun PatioApp(viewModel: GameViewModel) {
                     onAcceptSponsor = viewModel::acceptSponsor,
                     onRejectSponsor = viewModel::rejectSponsor,
                     onNegotiateSponsor = viewModel::negotiateSponsor,
+                    onMarkRead = viewModel::markReportsRead,
                 )
             }
         }

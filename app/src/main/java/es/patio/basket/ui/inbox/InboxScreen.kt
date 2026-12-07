@@ -38,6 +38,7 @@ fun InboxScreen(
     onAcceptSponsor: (String) -> Unit,
     onRejectSponsor: (String) -> Unit,
     onNegotiateSponsor: (String) -> Unit,
+    onMarkRead: () -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -48,6 +49,37 @@ fun InboxScreen(
     ) {
         TextButton(onClick = onBack) { Text("Volver") }
         Text("Bandeja", style = MaterialTheme.typography.headlineMedium)
+        Text("Parte semanal", style = MaterialTheme.typography.titleMedium)
+        if (world.weeklyReports.isEmpty()) Text("El cuerpo técnico aún no ha entregado el parte.")
+        world.weeklyReports.forEach { report ->
+            Column(Modifier.fillMaxWidth().arcadeCard().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    "Parte semanal · J${report.round}",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = if (report.read) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
+                )
+                if (report.injuries.isEmpty()) {
+                    Text("Sin lesiones nuevas.")
+                }
+                report.injuries.forEach { line ->
+                    Text("${line.playerName}: ${line.kindLabel} ${line.severityLabel.lowercase()}, ${line.matchdays} jornadas.")
+                    Text(line.because, style = MaterialTheme.typography.bodySmall)
+                }
+                if (report.recoveries.isNotEmpty()) {
+                    Text("Altas: ${report.recoveries.joinToString(", ")}")
+                }
+                report.rises.forEach { line ->
+                    Text("${line.playerName} sube de ${line.mediaBefore} a ${line.mediaAfter} (${line.reason}).")
+                }
+                report.drops.forEach { line ->
+                    Text("${line.playerName} baja de ${line.mediaBefore} a ${line.mediaAfter} (${line.reason}).")
+                }
+                report.warnings.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
+                if (!report.read) {
+                    TextButton(onClick = onMarkRead) { Text("Marcar leídos") }
+                }
+            }
+        }
         Text("Ofertas de banquillo", style = MaterialTheme.typography.titleMedium)
         if (world.jobOffers.isEmpty()) Text("Sin llamadas de otros clubes.")
         world.jobOffers.forEach { offer ->

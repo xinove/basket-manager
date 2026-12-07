@@ -70,11 +70,18 @@ class MatchSimulator {
         return Scoreline(homeScore, awayScore)
     }
 
+    fun strength(club: Club): Double {
+        val ratings = unit(club)
+        return ratings.offense + ratings.defense
+    }
+
     private data class UnitRatings(val offense: Double, val defense: Double)
 
     private fun unit(club: Club): UnitRatings {
         val five = startingFive(club)
-        val bench = club.players.filter { player -> five.none { it.id == player.id } }
+        val bench = club.players.filter { player ->
+            five.none { it.id == player.id } && player.available && !player.resting
+        }
         val benchBoost = if (bench.isEmpty()) {
             0.0
         } else {
@@ -90,7 +97,8 @@ class MatchSimulator {
         val fit = 0.55 + 0.45 * (player.fitness.coerceIn(0, 100) / 100.0)
         val mood = 0.75 + 0.25 * (player.morale.coerceIn(0, 100) / 100.0)
         val hot = 1.0 + 0.12 * ((player.form.coerceIn(0, 100) - 50) / 50.0)
-        return fit * mood * hot
+        val base = fit * mood * hot
+        return if (player.available) base else base * 0.7
     }
 
     private fun zoneAnchor(tactics: Tactics): Double = when (tactics.defense) {
