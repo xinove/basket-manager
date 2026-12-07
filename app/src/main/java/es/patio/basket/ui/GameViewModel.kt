@@ -106,6 +106,12 @@ class GameViewModel(private val repository: GameRepository) : ViewModel() {
 
     fun setResting(playerId: String, resting: Boolean) = update { GameActions.setResting(it, playerId, resting) }
 
+    fun setLineup(roleName: String, playerId: String) = update { GameActions.setLineup(it, roleName, playerId) }
+
+    fun releasePlayer(playerId: String) = update { GameActions.releasePlayer(it, playerId) }
+
+    fun renewPlayer(playerId: String) = update { GameActions.renewPlayer(it, playerId) }
+
     fun markReportsRead() = update { GameActions.markReportsRead(it) }
 
     fun trade(userPlayerId: String, theirPlayerId: String, cash: Long) = update {

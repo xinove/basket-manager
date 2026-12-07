@@ -85,6 +85,11 @@ object SkillTree {
 
     fun youthSkill(coach: Coach): Int = if (has(coach, "desarrollo_2")) 3 else 0
 
+    fun severanceFactor(coach: Coach): Double {
+        val discount = bargain(coach) * 1.35
+        return (0.45 - discount).coerceAtLeast(0.22)
+    }
+
     fun bargain(coach: Coach): Double {
         var slack = 0.0
         if (has(coach, "mercado_2")) slack += 0.08

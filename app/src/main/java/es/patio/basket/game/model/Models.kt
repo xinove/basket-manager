@@ -96,6 +96,7 @@ data class Club(
     val ticketEuros: Int = 0,
     val sponsors: List<SponsorDeal> = emptyList(),
     val fans: Int = 46,
+    val manualLineup: List<String> = emptyList(),
 )
 
 @Serializable

@@ -5,6 +5,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -22,7 +24,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -36,15 +37,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import es.patio.basket.R
 import es.patio.basket.game.club
 import es.patio.basket.game.coach.SkillTree
 import es.patio.basket.game.economy.eurosPerTap
 import es.patio.basket.game.facilities.facilityLevel
-import es.patio.basket.game.match.startingFive
+import es.patio.basket.game.match.courtSlots
+import es.patio.basket.game.match.lineupScore
 import es.patio.basket.game.model.World
 import es.patio.basket.game.nextRoundToPlay
 import es.patio.basket.game.nextUserFixture
@@ -54,16 +63,20 @@ import es.patio.basket.game.userTier
 import es.patio.basket.pixel.TeamPalettes
 import es.patio.basket.pixel.clubCrest
 import es.patio.basket.pixel.jerseyNumber
-import es.patio.basket.R
-import es.patio.basket.ui.pixel.PixelAsset
 import es.patio.basket.pixel.playerPortrait
+import es.patio.basket.ui.pixel.PixelAsset
 import es.patio.basket.ui.pixel.PixelImage
 import es.patio.basket.ui.pixel.PortraitWithMarks
+import es.patio.basket.ui.scoreColor
 import es.patio.basket.ui.toEuros
 import kotlinx.coroutines.launch
 
-private val NavyCard = Color(0xFF0E1A33)
-private val WoodFrame = Color(0xFFC4894F)
+private val Pixel = FontFamily(Font(R.font.silkscreen_regular))
+private val Navy = Color(0xFF12243F)
+private val Cream = Color(0xFFFFF6E4)
+private val Orange = Color(0xFFE07020)
+private val Wood = Color(0xFFC4894F)
+private val Ink = Color(0xFF1A1208)
 
 @Composable
 fun HomeScreen(
@@ -82,65 +95,83 @@ fun HomeScreen(
         SkillTree.tapMultiplier(world.coach),
         club.facilityLevel("tienda"),
     )
-    val five = startingFive(club)
+    val five = courtSlots(club)
+    val score = lineupScore(world.userClub())
     val fixture = world.nextUserFixture()
     val round = world.nextRoundToPlay()
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        PixelImage(crest, Modifier.size(84.dp), "Escudo de ${club.shortName}")
+        ClubShield(club.shortName, crest, Modifier.size(132.dp))
+        Text(
+            "+${perTap.toEuros()}",
+            color = Color(0xFFFFC44D),
+            fontFamily = Pixel,
+            fontSize = 20.sp,
+            textAlign = TextAlign.Center,
+        )
+        Sparkles()
         TapBall(amount = perTap, onTap = onTap)
         Column(
-            modifier = Modifier
+            Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(8.dp))
-                .background(WoodFrame)
-                .padding(3.dp),
+                .clip(RoundedCornerShape(10.dp))
+                .background(Wood)
+                .padding(4.dp),
         ) {
             Column(
-                modifier = Modifier
+                Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(NavyCard)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(Navy)
                     .padding(10.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text("Quinteto", color = Color(0xFFFFF3DE), style = MaterialTheme.typography.titleSmall)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    five.forEach { player ->
-                        val portrait = remember(player.id, club.id) { playerPortrait(player.id, colors) }
-                        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
-                            Column(
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                    Text("◆", color = Orange, fontSize = 14.sp)
+                    Text(
+                        "  Quinteto  ",
+                        color = Cream,
+                        fontFamily = Pixel,
+                        fontSize = 16.sp,
+                    )
+                    Text("◆", color = Orange, fontSize = 14.sp)
+                    Text(
+                        "  $score",
+                        color = scoreColor(score),
+                        fontFamily = Pixel,
+                        fontSize = 16.sp,
+                    )
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    five.forEach { slot ->
+                        val portrait = remember(slot.player.id, club.id) { playerPortrait(slot.player.id, colors) }
+                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Box(
                                 Modifier
-                                    .padding(horizontal = 2.dp)
-                                    .clip(RoundedCornerShape(3.dp))
-                                    .background(Color(0xFFE6D2A2))
-                                    .padding(2.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
+                                    .fillMaxWidth()
+                                    .height(64.dp)
+                                    .clip(RoundedCornerShape(4.dp))
+                                    .background(Color(0xFF1A2C4E)),
                             ) {
-                                Box(
-                                    Modifier
-                                        .size(48.dp)
-                                        .background(Color(0xFF1A2C4E)),
-                                ) {
-                                    PortraitWithMarks(player, portrait, Modifier.fillMaxSize())
-                                }
-                                Text(
-                                    jerseyNumber(player.id).toString(),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .background(Color(0xFFE07020))
-                                        .padding(vertical = 2.dp),
-                                    color = Color(0xFFFFF6E4),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    textAlign = TextAlign.Center,
-                                )
+                                PortraitWithMarks(slot.player, portrait, Modifier.fillMaxSize())
                             }
+                            Text(
+                                jerseyNumber(slot.player.id).toString(),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(Orange)
+                                    .padding(vertical = 2.dp),
+                                color = Color.White,
+                                fontFamily = Pixel,
+                                fontSize = 18.sp,
+                                textAlign = TextAlign.Center,
+                            )
                         }
                     }
                 }
@@ -150,55 +181,112 @@ fun HomeScreen(
             val opponentId = if (fixture.homeClubId == club.id) fixture.awayClubId else fixture.homeClubId
             val opponent = tier.club(opponentId)
             val opponentCrest = remember(opponent.id) { clubCrest(opponent.id) }
-            Row(
-                modifier = Modifier
+            Column(
+                Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(WoodFrame)
-                    .padding(3.dp)
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(NavyCard)
-                    .padding(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Wood)
+                    .padding(4.dp),
             ) {
                 Text(
-                    "Próximo partido: vs",
-                    color = Color(0xFFFFF3DE),
-                    style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.weight(1f),
+                    "Próximo partido:",
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(Navy)
+                        .padding(vertical = 8.dp),
+                    color = Cream,
+                    fontFamily = Pixel,
+                    fontSize = 16.sp,
+                    textAlign = TextAlign.Center,
                 )
-                PixelImage(opponentCrest, Modifier.size(28.dp), opponent.shortName)
-                Text(opponent.shortName, color = Color(0xFFFFF3DE), style = MaterialTheme.typography.titleSmall)
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .background(Color(0xFFE7D3A8))
+                        .padding(vertical = 12.dp, horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                ) {
+                    Text("vs", color = Ink, fontFamily = Pixel, fontSize = 18.sp)
+                    PixelImage(opponentCrest, Modifier.padding(horizontal = 10.dp).size(48.dp), opponent.shortName)
+                    Text(opponent.shortName, color = Ink, fontFamily = Pixel, fontSize = 20.sp, textAlign = TextAlign.Center)
+                }
             }
         }
         if (round != null) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .height(64.dp)
                     .clip(RoundedCornerShape(8.dp))
-                    .background(Color(0xFFE07020))
-                    .clickable(onClick = onPlay)
-                    .padding(vertical = 12.dp),
+                    .background(Color(0xFF8A3A08))
+                    .padding(3.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(Orange)
+                    .clickable(onClick = onPlay),
                 contentAlignment = Alignment.Center,
             ) {
-                Text("▶  JUGAR JORNADA  ◀", color = Color(0xFFFFF6E4), style = MaterialTheme.typography.titleLarge)
+                Text("▶  JUGAR JORNADA  ◀", color = Cream, fontFamily = Pixel, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             }
         } else if (world.seasonOver()) {
             Button(
                 onClick = onCloseSeason,
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF8A1F), contentColor = Color(0xFF1A1208)),
+                modifier = Modifier.fillMaxWidth().height(64.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Orange, contentColor = Ink),
             ) {
-                Text("CERRAR TEMPORADA", style = MaterialTheme.typography.titleSmall)
+                Text("CERRAR TEMPORADA", fontFamily = Pixel, fontSize = 16.sp)
             }
         }
-        club.sponsors.firstOrNull { it.slot == es.patio.basket.game.model.SponsorSlot.CAMISETA }?.let { deal ->
-            val logo = remember(deal.brand) { es.patio.basket.pixel.sponsorLogo(deal.brand) }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                PixelImage(logo, Modifier.size(36.dp), deal.brand)
-                Text(deal.brand, style = MaterialTheme.typography.labelSmall, color = Color(0xFFFFF3DE))
+    }
+}
+
+@Composable
+private fun ClubShield(name: String, crest: es.patio.basket.pixel.PixelGrid, modifier: Modifier) {
+    Box(modifier, contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val path = Path().apply {
+                moveTo(size.width * 0.5f, size.height * 0.96f)
+                lineTo(size.width * 0.08f, size.height * 0.62f)
+                lineTo(size.width * 0.08f, size.height * 0.16f)
+                lineTo(size.width * 0.5f, size.height * 0.04f)
+                lineTo(size.width * 0.92f, size.height * 0.16f)
+                lineTo(size.width * 0.92f, size.height * 0.62f)
+                close()
             }
+            drawPath(path, Color(0xFFE07020))
+            val inner = Path().apply {
+                moveTo(size.width * 0.5f, size.height * 0.88f)
+                lineTo(size.width * 0.16f, size.height * 0.60f)
+                lineTo(size.width * 0.16f, size.height * 0.22f)
+                lineTo(size.width * 0.5f, size.height * 0.12f)
+                lineTo(size.width * 0.84f, size.height * 0.22f)
+                lineTo(size.width * 0.84f, size.height * 0.60f)
+                close()
+            }
+            drawPath(inner, Color(0xFF12243F))
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("★  ★  ★", color = Color(0xFFFFC44D), fontSize = 10.sp)
+            Text("CB", color = Cream, fontFamily = Pixel, fontSize = 20.sp)
+            PixelImage(crest, Modifier.size(36.dp), null)
+            Text(
+                name.uppercase(),
+                color = Cream,
+                fontFamily = Pixel,
+                fontSize = 11.sp,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 18.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun Sparkles() {
+    Canvas(Modifier.size(width = 160.dp, height = 18.dp)) {
+        val spots = listOf(0.15f to 0.4f, 0.32f to 0.8f, 0.5f to 0.2f, 0.68f to 0.7f, 0.84f to 0.35f)
+        spots.forEach { (x, y) ->
+            drawCircle(Color(0xFFFFE08A), radius = 3f, center = Offset(size.width * x, size.height * y))
         }
     }
 }
@@ -207,14 +295,13 @@ fun HomeScreen(
 private fun TapBall(amount: Long, onTap: () -> Unit) {
     val view = LocalView.current
     val scope = rememberCoroutineScope()
-    val ball = R.drawable.ball_pixel
     val scale = remember { Animatable(1f) }
     val floaters = remember { mutableStateListOf<Int>() }
     var nextId by remember { mutableIntStateOf(0) }
     Box(contentAlignment = Alignment.Center) {
         Box(
             modifier = Modifier
-                .size(168.dp)
+                .size(160.dp)
                 .scale(scale.value)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
@@ -225,15 +312,15 @@ private fun TapBall(amount: Long, onTap: () -> Unit) {
                         floaters += nextId
                         nextId += 1
                         scope.launch {
-                            scale.snapTo(0.84f)
-                            scale.animateTo(1.08f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium))
+                            scale.snapTo(0.9f)
+                            scale.animateTo(1.06f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium))
                             scale.animateTo(1f, spring(stiffness = Spring.StiffnessMediumLow))
                         }
                     },
                 ),
             contentAlignment = Alignment.Center,
         ) {
-            PixelAsset(ball, Modifier.fillMaxSize(), "Balón para sumar al presupuesto")
+            PixelAsset(R.drawable.ball_pixel, Modifier.fillMaxSize(), "Balón para sumar al presupuesto")
         }
         floaters.forEach { id ->
             Floater(amount, onDone = { floaters.remove(id) })
@@ -250,9 +337,10 @@ private fun Floater(amount: Long, onDone: () -> Unit) {
     }
     Text(
         "+${amount.toEuros()}",
-        modifier = Modifier.offset(y = (-24 - 48 * progress.value).dp),
-        color = Color(0xFFFF8A1F),
-        style = MaterialTheme.typography.titleLarge,
+        modifier = Modifier.offset(y = (-20 - 56 * progress.value).dp),
+        color = Color(0xFFFFC44D),
+        fontFamily = Pixel,
+        fontSize = 18.sp,
         textAlign = TextAlign.Center,
     )
 }

@@ -7,14 +7,22 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Scaffold
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.AlertDialog
@@ -48,8 +56,8 @@ private enum class Destination(val label: String, val icon: Int, val iconOff: In
     PLANTILLA("Plantilla", R.drawable.ic_nav_plantilla, R.drawable.ic_nav_plantilla),
     LIGA("Liga", R.drawable.ic_nav_liga, R.drawable.ic_nav_liga),
     MERCADO("Mercado", R.drawable.ic_nav_mercado, R.drawable.ic_nav_mercado),
-    INSTALACIONES("Instalaciones", R.drawable.ic_nav_instalaciones, R.drawable.ic_nav_instalaciones),
-    ENTRENADOR("Entrenador", R.drawable.ic_nav_entrenador, R.drawable.ic_nav_entrenador),
+    INSTALACIONES("Obras", R.drawable.ic_nav_instalaciones, R.drawable.ic_nav_instalaciones),
+    ENTRENADOR("Míster", R.drawable.ic_nav_entrenador, R.drawable.ic_nav_entrenador),
     BANDEJA("Bandeja", 0, 0),
 }
 
@@ -67,11 +75,24 @@ fun PatioApp(viewModel: GameViewModel) {
         CourtFloor(Modifier.fillMaxSize())
     Scaffold(
         containerColor = Color.Transparent,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            StatusStrip(world = world, onInbox = { destinationName = Destination.BANDEJA.name })
+            StatusStrip(
+                world = world,
+                onInbox = { destinationName = Destination.BANDEJA.name },
+                modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars),
+            )
         },
         bottomBar = {
-            NavigationBar(containerColor = Color(0xFF0E1A33)) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .background(Color(0xFF0E1A33))
+                    .windowInsetsPadding(WindowInsets.navigationBars)
+                    .height(72.dp)
+                    .padding(horizontal = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 listOf(
                     Destination.INICIO,
                     Destination.PLANTILLA,
@@ -81,25 +102,28 @@ fun PatioApp(viewModel: GameViewModel) {
                     Destination.ENTRENADOR,
                 ).forEach { item ->
                     val selected = destination == item
-                    NavigationBarItem(
-                        selected = selected,
-                        onClick = { destinationName = item.name },
-                        icon = {
-                            PixelAsset(
-                                id = if (selected) item.icon else item.iconOff,
-                                modifier = Modifier.size(26.dp),
-                                contentDescription = item.label,
-                            )
-                        },
-                        label = { Text(item.label) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = MaterialTheme.colorScheme.onPrimary,
-                            selectedTextColor = MaterialTheme.colorScheme.primary,
-                            indicatorColor = MaterialTheme.colorScheme.primary,
-                            unselectedIconColor = Color(0xFFFFF3DE),
-                            unselectedTextColor = Color(0xFFFFF3DE),
-                        ),
-                    )
+                    Column(
+                        Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(if (selected) Color(0xFFE07020) else Color.Transparent)
+                            .clickable { destinationName = item.name }
+                            .padding(vertical = 4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        PixelAsset(
+                            id = if (selected) item.icon else item.iconOff,
+                            modifier = Modifier.size(28.dp),
+                            contentDescription = item.label,
+                        )
+                        Text(
+                            item.label,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            fontSize = 11.sp,
+                            color = if (selected) Color(0xFF1A1208) else Color(0xFFFFF3DE),
+                        )
+                    }
                 }
             }
         },
@@ -121,6 +145,9 @@ fun PatioApp(viewModel: GameViewModel) {
                     onList = viewModel::listPlayer,
                     onWithdraw = viewModel::withdrawPlayer,
                     onRest = viewModel::setResting,
+                    onLineup = viewModel::setLineup,
+                    onRelease = viewModel::releasePlayer,
+                    onRenew = viewModel::renewPlayer,
                 )
                 Destination.LIGA -> LeagueScreen(
                     world = world,
