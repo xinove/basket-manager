@@ -29,6 +29,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -50,16 +51,33 @@ import es.patio.basket.ui.home.HomeScreen
 import es.patio.basket.ui.league.LeagueScreen
 import es.patio.basket.ui.market.MarketScreen
 import es.patio.basket.ui.roster.RosterScreen
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Apartment
+import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.SportsBasketball
+import androidx.compose.material.icons.filled.Storefront
+import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.vector.ImageVector
+import es.patio.basket.game.career.Gate
+import es.patio.basket.game.career.Unlocks
+import es.patio.basket.ui.shell.EventCard
+import es.patio.basket.ui.shell.LockNote
+import es.patio.basket.ui.shell.StartScreen
+import es.patio.basket.ui.shell.TutorialOverlay
+import es.patio.basket.ui.shell.UnlockCard
 
-private enum class Destination(val label: String, val icon: Int, val iconOff: Int) {
-    INICIO("Inicio", R.drawable.ic_nav_inicio, R.drawable.ic_nav_inicio_off),
-    PLANTILLA("Plantilla", R.drawable.ic_nav_plantilla, R.drawable.ic_nav_plantilla),
-    LIGA("Liga", R.drawable.ic_nav_liga, R.drawable.ic_nav_liga),
-    MERCADO("Mercado", R.drawable.ic_nav_mercado, R.drawable.ic_nav_mercado),
-    INSTALACIONES("Obras", R.drawable.ic_nav_instalaciones, R.drawable.ic_nav_instalaciones),
-    ENTRENADOR("Míster", R.drawable.ic_nav_entrenador, R.drawable.ic_nav_entrenador),
-    BANDEJA("Bandeja", 0, 0),
-    PERFIL("Perfil", 0, 0),
+private enum class Destination(val label: String, val icon: ImageVector) {
+    INICIO("Inicio", Icons.Filled.Home),
+    PLANTILLA("Plantilla", Icons.Filled.Groups),
+    LIGA("Liga", Icons.Filled.EmojiEvents),
+    MERCADO("Mercado", Icons.Filled.Storefront),
+    INSTALACIONES("Obras", Icons.Filled.Apartment),
+    ENTRENADOR("Míster", Icons.Filled.SportsBasketball),
+    BANDEJA("Bandeja", Icons.Filled.Home),
+    PERFIL("Perfil", Icons.Filled.Home),
 }
 
 @Composable
@@ -71,7 +89,29 @@ fun PatioApp(viewModel: GameViewModel) {
         return
     }
     var destinationName by rememberSaveable { mutableStateOf(Destination.INICIO.name) }
+    var lock by remember { mutableStateOf<Gate?>(null) }
+    if (state.atTitle) {
+        StartScreen(
+            canContinue = true,
+            haptics = world.haptics,
+            onContinue = viewModel::continueGame,
+            onNewGame = viewModel::startCareer,
+            onProfile = {
+                destinationName = Destination.PERFIL.name
+                viewModel.continueGame()
+            },
+            onHaptics = viewModel::setHaptics,
+            onReplay = viewModel::replayTutorial,
+            onReset = { viewModel.startCareer("Jesús", "CB Patio Sur", 0, 0) },
+        )
+        return
+    }
     val destination = Destination.valueOf(destinationName)
+    val tabGate = mapOf(
+        Destination.MERCADO to Gate.MERCADO,
+        Destination.INSTALACIONES to Gate.OBRAS,
+        Destination.ENTRENADOR to Gate.STAFF,
+    )
     Box(Modifier.fillMaxSize()) {
         CourtFloor(Modifier.fillMaxSize())
     Scaffold(
@@ -80,7 +120,10 @@ fun PatioApp(viewModel: GameViewModel) {
         topBar = {
             StatusStrip(
                 world = world,
-                onInbox = { destinationName = Destination.BANDEJA.name },
+                onInbox = {
+                    if (Unlocks.allows(world, Gate.BANDEJA)) destinationName = Destination.BANDEJA.name
+                    else lock = Gate.BANDEJA
+                },
                 onProfile = { destinationName = Destination.PERFIL.name },
                 modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars),
             )
@@ -104,26 +147,31 @@ fun PatioApp(viewModel: GameViewModel) {
                     Destination.ENTRENADOR,
                 ).forEach { item ->
                     val selected = destination == item
+                    val gate = tabGate[item]
+                    val locked = gate != null && !Unlocks.allows(world, gate)
                     Column(
                         Modifier
                             .weight(1f)
                             .clip(RoundedCornerShape(10.dp))
-                            .background(if (selected) Color(0xFFE07020) else Color.Transparent)
-                            .clickable { destinationName = item.name }
+                            .background(if (selected && !locked) Color(0xFFE07020) else Color.Transparent)
+                            .clickable {
+                                if (locked && gate != null) lock = gate else destinationName = item.name
+                            }
                             .padding(vertical = 4.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        PixelAsset(
-                            id = if (selected) item.icon else item.iconOff,
-                            modifier = Modifier.size(28.dp),
-                            contentDescription = item.label,
+                        Icon(
+                            imageVector = if (locked) Icons.Filled.Lock else item.icon,
+                            contentDescription = if (locked) "Bloqueado" else item.label,
+                            tint = if (selected && !locked) Color(0xFF1A1208) else Color.White,
+                            modifier = Modifier.size(24.dp),
                         )
                         Text(
                             item.label,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             fontSize = 11.sp,
-                            color = if (selected) Color(0xFF1A1208) else Color(0xFFFFF3DE),
+                            color = if (selected && !locked) Color(0xFF1A1208) else Color.White,
                         )
                     }
                 }
@@ -151,6 +199,7 @@ fun PatioApp(viewModel: GameViewModel) {
                     onLineup = viewModel::setLineup,
                     onRelease = viewModel::releasePlayer,
                     onRenew = viewModel::renewPlayer,
+                    onSuggest = viewModel::suggestLineup,
                 )
                 Destination.LIGA -> LeagueScreen(
                     world = world,
@@ -179,6 +228,7 @@ fun PatioApp(viewModel: GameViewModel) {
                     onLearn = viewModel::learn,
                     onAcceptJob = viewModel::acceptJob,
                     onProfile = { destinationName = Destination.PERFIL.name },
+                    onHire = viewModel::hireAide,
                     onBack = { destinationName = Destination.INICIO.name },
                 )
                 Destination.PERFIL -> es.patio.basket.ui.coach.ProfileScreen(
@@ -196,6 +246,7 @@ fun PatioApp(viewModel: GameViewModel) {
                     onRejectSponsor = viewModel::rejectSponsor,
                     onNegotiateSponsor = viewModel::negotiateSponsor,
                     onMarkRead = viewModel::markReportsRead,
+                    onChooseEvent = viewModel::chooseEvent,
                 )
             }
         }
@@ -232,6 +283,40 @@ fun PatioApp(viewModel: GameViewModel) {
             title = { Text("Nueva partida") },
             text = { Text(text) },
         )
+    }
+    if (world.lastLedger == null && !world.tutorialDone) {
+        TutorialOverlay(world.tutorialStep, onNext = viewModel::advanceTutorial, onSkip = viewModel::skipTutorial)
+    }
+    if (world.lastLedger == null) world.unlockNotice?.let { id ->
+        val gate = Gate.entries.firstOrNull { it.name == id }
+        if (gate != null) {
+            UnlockCard(
+                gate = gate,
+                onGo = {
+                    viewModel.acknowledgeUnlock()
+                    destinationName = when (gate) {
+                        Gate.MERCADO, Gate.SUBASTAS, Gate.CANJES -> Destination.MERCADO.name
+                        Gate.OBRAS, Gate.OBRAS_MAS -> Destination.INSTALACIONES.name
+                        Gate.STAFF, Gate.ARBOL -> Destination.ENTRENADOR.name
+                        Gate.BANDEJA, Gate.BANQUILLOS -> Destination.BANDEJA.name
+                        Gate.ENTRADAS -> Destination.INICIO.name
+                    }
+                },
+                onLater = viewModel::acknowledgeUnlock,
+            )
+        }
+    }
+    val shownEvent = if (world.lastLedger != null) null else world.events.firstOrNull { it.id == world.pendingEventId }
+        ?: if (world.lastLedger != null) null else world.events.firstOrNull { !it.read && world.unlockNotice == null && world.tutorialDone }
+    shownEvent?.let { notice ->
+        EventCard(
+            notice = notice,
+            onChoice = { option -> viewModel.chooseEvent(notice.id, option) },
+            onDismiss = { viewModel.dismissEvent(notice.id) },
+        )
+    }
+    lock?.let { gate ->
+        LockNote(gate.title, gate.level) { lock = null }
     }
     if (world.mustTakeJob) {
         AlertDialog(

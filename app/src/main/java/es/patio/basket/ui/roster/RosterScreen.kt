@@ -85,9 +85,10 @@ fun RosterScreen(
     onLineup: (String, String) -> Unit,
     onRelease: (String) -> Unit,
     onRenew: (String) -> Unit,
+    onSuggest: () -> Unit = {},
 ) {
     val club = world.userClub()
-    val colors = remember(club.id) { TeamPalettes.of(club.id) }
+    val colors = remember(club.id, world.colorPreset) { TeamPalettes.resolve(club.id, world.colorPreset) }
     val slots = courtSlots(club)
     val starterIds = slots.map { it.player.id }.toSet()
     val score = lineupScore(club)
@@ -105,13 +106,16 @@ fun RosterScreen(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item {
-            Text("Plantilla", color = Cream, fontFamily = Pixel, fontSize = 18.sp, modifier = Modifier.padding(top = 12.dp))
+            Text("Plantilla", color = Cream, fontSize = 18.sp, modifier = Modifier.padding(top = 12.dp))
             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 InfoChip("${score}", scoreColor(score))
                 InfoChip(club.players.sumOf { it.valueEuros }.toEuros(), Cream)
                 InfoChip(perTap.toEuros() + "/toque", Cream)
             }
             Text("Banquillo $bench", color = scoreColor(bench), fontSize = 14.sp)
+            if (es.patio.basket.game.career.Staff.rank(world, es.patio.basket.game.career.Aide.SEGUNDO) >= 1) {
+                androidx.compose.material3.Button(onClick = onSuggest) { Text("Sugerir quinteto") }
+            }
         }
         item {
             HalfCourt(slots, colors, club.id) { swapping = it }
@@ -121,7 +125,7 @@ fun RosterScreen(
             item {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 8.dp)) {
                     Glyph(headerGlyph(position), 18.dp)
-                    Text(header(position), color = Orange, fontFamily = Pixel, fontSize = 13.sp)
+                    Text(header(position), color = Orange, fontSize = 13.sp)
                 }
             }
             items(group, key = { it.id }) { player ->
@@ -156,7 +160,7 @@ fun RosterScreen(
                     .padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Text(role.label, color = Cream, fontFamily = Pixel, fontSize = 16.sp)
+                Text(role.label, color = Cream, fontSize = 16.sp)
                 others.forEach { player ->
                     val penalty = if (player.position == role) null else "−18%"
                     Row(
@@ -278,7 +282,7 @@ private fun PlayerRow(player: Player, clubId: String, starter: Boolean, onClick:
             Text("${player.age} años", color = Color(0xFFE4CBA6), fontSize = 13.sp)
         }
         if (starter) Text("●", color = Orange, fontSize = 16.sp)
-        Text(matchMedia(player).toString(), color = Orange, fontFamily = Pixel, fontSize = 22.sp)
+        Text(matchMedia(player).toString(), color = Orange, fontSize = 22.sp)
     }
 }
 

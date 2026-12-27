@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -15,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import es.patio.basket.game.coach.SkillTree
 import es.patio.basket.game.model.SkillBranch
@@ -27,6 +29,7 @@ fun CoachScreen(
     onLearn: (String) -> Unit,
     onAcceptJob: (String) -> Unit,
     onProfile: () -> Unit,
+    onHire: (String) -> Unit,
     onBack: () -> Unit,
 ) {
     val coach = world.coach
@@ -50,6 +53,25 @@ fun CoachScreen(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodySmall,
         )
+        Text(text = "Ayudantes", style = MaterialTheme.typography.titleLarge, color = Color.White)
+        es.patio.basket.game.career.Aide.entries.forEach { aide ->
+            val rank = es.patio.basket.game.career.Staff.rank(world, aide)
+            val portrait = androidx.compose.runtime.remember(aide.id) {
+                es.patio.basket.pixel.playerPortrait("staff-${aide.id}", es.patio.basket.pixel.TeamPalettes.of(aide.id))
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                es.patio.basket.ui.pixel.PixelImage(portrait, Modifier.size(48.dp), aide.title)
+                Column {
+                    Text("${aide.title} · nivel $rank. ${aide.line}", color = Color.White, style = MaterialTheme.typography.bodyMedium)
+                    if (es.patio.basket.game.career.Unlocks.allows(world, aide.gate) && rank < 3) {
+                        Button(onClick = { onHire(aide.id) }) { Text("Contratar") }
+                    } else if (!es.patio.basket.game.career.Unlocks.allows(world, aide.gate)) {
+                        Text("Nivel ${aide.gate.level}", color = Color.White)
+                    }
+                }
+            }
+        }
+        if (es.patio.basket.game.career.Unlocks.allows(world, es.patio.basket.game.career.Gate.ARBOL)) {
         Text(text = "Árbol de conocimiento", style = MaterialTheme.typography.titleLarge)
         Row(
             modifier = Modifier.horizontalScroll(rememberScrollState()),
@@ -78,6 +100,8 @@ fun CoachScreen(
                 }
             }
         }
+        }
+        if (es.patio.basket.game.career.Unlocks.allows(world, es.patio.basket.game.career.Gate.BANQUILLOS)) {
         Text(text = "Ofertas de banquillo", style = MaterialTheme.typography.titleLarge)
         if (world.jobOffers.isEmpty()) {
             Text("Nadie llama ahora mismo. La reputación abre puertas más arriba.")
@@ -92,6 +116,7 @@ fun CoachScreen(
                 offer.objectives.forEach { Text(it.description, style = MaterialTheme.typography.bodySmall) }
                 Button(onClick = { onAcceptJob(offer.id) }) { Text("Aceptar banquillo") }
             }
+        }
         }
     }
 }

@@ -40,8 +40,8 @@ private val Cream = Color(0xFFFFF6E4)
 @Composable
 fun ProfileScreen(world: World, onBack: () -> Unit) {
     val coach = world.coach
-    val colors = remember(world.userClubId) { TeamPalettes.of(world.userClubId) }
-    val portrait = remember(coach.name) { playerPortrait("entrenador-${coach.name}", colors) }
+    val colors = remember(world.userClubId, world.colorPreset) { TeamPalettes.resolve(world.userClubId, world.colorPreset) }
+    val portrait = remember(world.avatarSeed, colors) { playerPortrait("avatar-${world.avatarSeed}", colors) }
     val rank = CareerProgress.level(coach.xp)
     val (into, need) = CareerProgress.levelSpan(coach.xp)
     val wins = if (coach.matches == 0) 0 else coach.wins * 100 / coach.matches
@@ -53,8 +53,8 @@ fun ProfileScreen(world: World, onBack: () -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             PixelImage(portrait, Modifier.size(84.dp).clip(RoundedCornerShape(8.dp)).background(Navy), coach.name)
             Column {
-                Text(coach.name, color = Cream, fontFamily = Pixel, fontSize = 18.sp)
-                Text("Nivel $rank", color = Color(0xFFFFC44D), fontFamily = Pixel, fontSize = 14.sp)
+                Text(coach.name, color = Cream, fontSize = 18.sp)
+                Text("Nivel $rank", color = Color(0xFFFFC44D), fontSize = 14.sp)
                 Text("${world.userClub().shortName}", color = Cream, fontSize = 14.sp)
             }
         }
@@ -76,7 +76,7 @@ fun ProfileScreen(world: World, onBack: () -> Unit) {
         Stat("Nómina cobrada", "${coach.personalEuros} €")
         Stat("Toques", coach.taps.toString())
         Stat("Mejor quinteto", coach.bestLineup.toString())
-        Text("Logros", color = Cream, fontFamily = Pixel, fontSize = 16.sp)
+        Text("Logros", color = Cream, fontSize = 16.sp)
         CareerProgress.logros.forEach { logro ->
             val value = logro.read(coach)
             val unlocked = logro.id in coach.logros

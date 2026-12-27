@@ -21,4 +21,9 @@ object TeamPalettes {
     )
 
     fun of(clubId: String): TeamColors = kits[pixelSeed(clubId).positiveMod(kits.size)]
+
+    fun resolve(clubId: String, preset: Int): TeamColors {
+        if (preset !in 0..2) return of(clubId)
+        return kits[listOf(1, 2, 3)[preset]]
+    }
 }

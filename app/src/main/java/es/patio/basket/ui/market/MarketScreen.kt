@@ -43,7 +43,12 @@ import es.patio.basket.ui.pixel.PixelImage
 import es.patio.basket.ui.theme.arcadeCard
 import es.patio.basket.ui.toEuros
 
-private val sections = listOf("Subastas", "Comprar", "Ofertas", "Libres")
+private fun sectionsFor(world: World): List<String> = buildList {
+    if (es.patio.basket.game.career.Unlocks.allows(world, es.patio.basket.game.career.Gate.SUBASTAS)) add("Subastas")
+    add("Comprar")
+    add("Ofertas")
+    add("Libres")
+}
 
 @Composable
 fun MarketScreen(
@@ -59,7 +64,10 @@ fun MarketScreen(
     var section by remember { mutableIntStateOf(0) }
     val window = world.transferWindow()
     val open = world.windowOpen()
-    val scout = SkillTree.seesPotential(world.coach) || world.userClub().facilityLevel("ojeadores") >= 2
+    val sections = sectionsFor(world)
+    val scout = SkillTree.seesPotential(world.coach) ||
+        world.userClub().facilityLevel("ojeadores") >= 2 ||
+        es.patio.basket.game.career.Staff.revealsPotential(world)
     val reserve = SkillTree.seesReserve(world.coach) || world.userClub().facilityLevel("ojeadores") >= 3
     Column(
         modifier = Modifier
@@ -86,8 +94,8 @@ fun MarketScreen(
                 FilterChip(selected = section == index, onClick = { section = index }, label = { Text(label) })
             }
         }
-        when (section) {
-            0 -> world.auctions.forEach { lot ->
+        when (sections.getOrNull(section)) {
+            "Subastas" -> world.auctions.forEach { lot ->
                 val minimum = if (lot.leaderClubId == null) lot.incrementEuros else lot.bidEuros + lot.incrementEuros
                 MarketCard(lot.player, world, scout) {
                     Text("Puja ${lot.bidEuros.toEuros()} · sube ${lot.incrementEuros.toEuros()}")
@@ -96,7 +104,7 @@ fun MarketScreen(
                     if (open) Button(onClick = { onBid(lot.id) }) { Text("Pujar ${minimum.toEuros()}") }
                 }
             }
-            1 -> world.tiers.flatMap { it.clubs }
+            "Comprar" -> world.tiers.flatMap { it.clubs }
                 .filter { it.id != world.userClubId }
                 .flatMap { club -> club.players.map { club to it } }
                 .sortedByDescending { marketValue(it.second, world.tierOf(it.first.id).index) }
@@ -111,7 +119,7 @@ fun MarketScreen(
                             Button(onClick = { onBuy(player.id, price, wage, 3) }) { Text("Oferta de mercado") }
                             Button(onClick = { onBuy(player.id, (price * 0.8).toLong(), wage, 2) }) { Text("Oferta baja") }
                             val mine = world.userClub().players.minByOrNull { it.valueEuros }
-                            if (mine != null) {
+                            if (mine != null && es.patio.basket.game.career.Unlocks.allows(world, es.patio.basket.game.career.Gate.CANJES)) {
                                 val gap = (price - marketValue(mine, world.userTier().index)).coerceAtLeast(0)
                                 Button(onClick = { onTrade(mine.id, player.id, gap) }) {
                                     Text("Canje + ${gap.toEuros()}")
@@ -120,7 +128,7 @@ fun MarketScreen(
                         }
                     }
                 }
-            2 -> world.offers.filter { it.status == OfferStatus.PENDIENTE || it.status == OfferStatus.CONTRAOFERTA }.forEach { offer ->
+            "Ofertas" -> world.offers.filter { it.status == OfferStatus.PENDIENTE || it.status == OfferStatus.CONTRAOFERTA }.forEach { offer ->
                 val player = world.userClub().players.firstOrNull { it.id == offer.playerId }
                 Text(player?.fullName ?: offer.playerId, style = MaterialTheme.typography.titleMedium)
                 Text("${offer.fee.toEuros()} · ficha ${offer.salaryPerSeason.toEuros()} · ${offer.years} años · ${offer.status.name.lowercase()}")

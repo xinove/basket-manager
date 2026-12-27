@@ -21,6 +21,7 @@ import kotlinx.coroutines.sync.withLock
 data class GameUiState(
     val world: World? = null,
     val loading: Boolean = true,
+    val atTitle: Boolean = true,
     val seasonReport: SeasonReport? = null,
     val notice: String? = null,
 )
@@ -53,6 +54,7 @@ class GameViewModel(private val repository: GameRepository) : ViewModel() {
         _state.value = GameUiState(
             world = closed.world,
             loading = false,
+            atTitle = false,
             seasonReport = closed.report,
         )
         persist()
@@ -115,6 +117,55 @@ class GameViewModel(private val repository: GameRepository) : ViewModel() {
     fun markReportsRead() = update { GameActions.markReportsRead(it) }
 
     fun dismissToast() = update { GameActions.dismissToast(it) }
+
+    fun continueGame() {
+        _state.value = _state.value.copy(atTitle = false)
+    }
+
+    fun startCareer(coachName: String, clubName: String, preset: Int, avatar: Int) {
+        val created = es.patio.basket.game.world.WorldGenerator.create(Random(System.currentTimeMillis())).let { world ->
+            val title = clubName.ifBlank { "CB Patio Sur" }
+            world.copy(
+                coach = world.coach.copy(name = coachName.ifBlank { "Jesús" }),
+                colorPreset = preset.coerceIn(0, 2),
+                avatarSeed = avatar.coerceIn(0, 5),
+                tutorialDone = false,
+                tutorialStep = 0,
+                tiers = world.tiers.map { tier ->
+                    tier.copy(
+                        clubs = tier.clubs.map { club ->
+                            if (club.id != world.userClubId) club
+                            else club.copy(name = title, shortName = title.removePrefix("CB ").ifBlank { "Patio Sur" })
+                        },
+                    )
+                },
+            )
+        }
+        latest = created
+        _state.value = GameUiState(world = created, loading = false, atTitle = false)
+        persist()
+    }
+
+    fun hireAide(id: String) = update { GameActions.hireAide(it, id) }
+
+    fun suggestLineup() = update { GameActions.suggestLineup(it) }
+
+    fun acknowledgeUnlock() = update { GameActions.acknowledgeUnlock(it) }
+
+    fun advanceTutorial() = update { GameActions.advanceTutorial(it) }
+
+    fun skipTutorial() = update { GameActions.skipTutorial(it) }
+
+    fun replayTutorial() {
+        update { GameActions.replayTutorial(it) }
+        _state.value = _state.value.copy(atTitle = false)
+    }
+
+    fun setHaptics(enabled: Boolean) = update { GameActions.setHaptics(it, enabled) }
+
+    fun chooseEvent(id: String, option: Int) = update { GameActions.chooseEvent(it, id, option) }
+
+    fun dismissEvent(id: String) = update { GameActions.dismissEvent(it, id) }
 
     fun trade(userPlayerId: String, theirPlayerId: String, cash: Long) = update {
         GameActions.trade(it, userPlayerId, theirPlayerId, cash)

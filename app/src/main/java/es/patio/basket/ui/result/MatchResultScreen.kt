@@ -101,26 +101,25 @@ fun MatchResultScreen(world: World, ledger: MatchdayLedger, onDismiss: () -> Uni
                         if (ledger.won) "VICTORIA" else "DERROTA",
                         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(if (ledger.won) Green else Red).padding(vertical = 8.dp),
                         color = Cream,
-                        fontFamily = Pixel,
                         fontSize = 20.sp,
                         textAlign = TextAlign.Center,
                     )
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceEvenly) {
                         Side(homeCrest, homeName)
-                        Text("$homeScore — $awayScore", color = Cream, fontFamily = Pixel, fontSize = 28.sp)
+                        Text("$homeScore — $awayScore", color = Cream, fontSize = 28.sp)
                         Side(awayCrest, awayName)
                     }
                     if (figura != null && portrait != null) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             PixelImage(portrait, Modifier.size(48.dp), figura.player.fullName)
                             Column {
-                                Text("Figura", color = Color(0xFFFFC44D), fontFamily = Pixel, fontSize = 12.sp)
+                                Text("Figura", color = Color(0xFFFFC44D), fontSize = 12.sp)
                                 Text(figura.player.fullName, color = Cream, fontSize = 16.sp)
                             }
-                            Text("Quinteto $score", color = scoreColor(score), fontFamily = Pixel, fontSize = 14.sp)
+                            Text("Quinteto $score", color = scoreColor(score), fontSize = 14.sp)
                         }
                     }
-                    Text("Economía de la jornada", color = Cream, fontFamily = Pixel, fontSize = 14.sp)
+                    Text("Economía de la jornada", color = Cream, fontSize = 14.sp)
                     MoneyRow("Taquilla", ledger.tickets, true)
                     MoneyRow("Tienda", ledger.merch, true)
                     MoneyRow("Prima", ledger.prize, true)
@@ -130,8 +129,8 @@ fun MatchResultScreen(world: World, ledger: MatchdayLedger, onDismiss: () -> Uni
                     MoneyRow("Mantenimiento", ledger.upkeep, false)
                     Box(Modifier.fillMaxWidth().height(1.dp).background(Wood))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Balance", color = Cream, fontFamily = Pixel, fontSize = 16.sp)
-                        Text(ledger.net.toEuros(), color = if (ledger.net >= 0) Income else Expense, fontFamily = Pixel, fontSize = 18.sp)
+                        Text("Balance", color = Cream, fontSize = 16.sp)
+                        Text(ledger.net.toEuros(), color = if (ledger.net >= 0) Income else Expense, fontSize = 18.sp)
                     }
                     if (ledger.atHome) {
                         Text("Entrada ${ledger.ticketPrice} €", color = Cream, fontSize = 14.sp)
@@ -143,10 +142,10 @@ fun MatchResultScreen(world: World, ledger: MatchdayLedger, onDismiss: () -> Uni
                         )
                         Text("${ledger.attendance}/${ledger.capacity}", color = Cream, fontSize = 13.sp)
                     }
-                    Text("Próxima entrada", color = Cream, fontFamily = Pixel, fontSize = 12.sp)
+                    Text("Próxima entrada", color = Cream, fontSize = 12.sp)
                     TicketStepper(world, onTicket)
                     if (parte != null && (parte.injuries.isNotEmpty() || parte.drops.isNotEmpty() || parte.rises.isNotEmpty())) {
-                        Text("Parte", color = Cream, fontFamily = Pixel, fontSize = 12.sp)
+                        Text("Parte", color = Cream, fontSize = 12.sp)
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             if (parte.injuries.isNotEmpty()) Chip("${parte.injuries.size} bajas")
                             if (parte.drops.isNotEmpty()) Chip("${parte.drops.size} bajas de forma")
@@ -168,7 +167,7 @@ fun MatchResultScreen(world: World, ledger: MatchdayLedger, onDismiss: () -> Uni
                     .clickable(onClick = onDismiss),
                 contentAlignment = Alignment.Center,
             ) {
-                Text("CONTINUAR", color = Cream, fontFamily = Pixel, fontSize = 18.sp, textAlign = TextAlign.Center)
+                Text("CONTINUAR", color = Cream, fontSize = 18.sp, textAlign = TextAlign.Center)
             }
         }
     }

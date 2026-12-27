@@ -90,8 +90,8 @@ fun HomeScreen(
 ) {
     val club = world.userClub()
     val tier = world.userTier()
-    val colors = remember(club.id) { TeamPalettes.of(club.id) }
-    val crest = remember(club.id) { clubCrest(club.id) }
+    val colors = remember(club.id, world.colorPreset) { TeamPalettes.resolve(club.id, world.colorPreset) }
+    val crest = remember(club.id, world.colorPreset) { clubCrest(club.id, colors) }
     val perTap = eurosPerTap(
         club.players,
         tier.index,
@@ -112,7 +112,7 @@ fun HomeScreen(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         ClubShield(club.shortName, crest, Modifier.size(112.dp))
-        TapBall(amount = perTap, onTap = onTap)
+        TapBall(amount = perTap, haptics = world.haptics, onTap = onTap)
         Column(
             Modifier
                 .fillMaxWidth()
@@ -133,14 +133,12 @@ fun HomeScreen(
                     Text(
                         "  Quinteto  ",
                         color = Cream,
-                        fontFamily = Pixel,
                         fontSize = 16.sp,
                     )
                     Text("◆", color = Orange, fontSize = 14.sp)
                     Text(
                         "  $score",
                         color = scoreColor(score),
-                        fontFamily = Pixel,
                         fontSize = 16.sp,
                     )
                 }
@@ -164,7 +162,6 @@ fun HomeScreen(
                                     .background(Orange)
                                     .padding(vertical = 2.dp),
                                 color = Color.White,
-                                fontFamily = Pixel,
                                 fontSize = 18.sp,
                                 textAlign = TextAlign.Center,
                             )
@@ -191,7 +188,6 @@ fun HomeScreen(
                         .background(Navy)
                         .padding(vertical = 8.dp),
                     color = Cream,
-                    fontFamily = Pixel,
                     fontSize = 16.sp,
                     textAlign = TextAlign.Center,
                 )
@@ -213,9 +209,9 @@ fun HomeScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center,
                     ) {
-                        Text("vs", color = Ink, fontFamily = Pixel, fontSize = 18.sp)
+                        Text("vs", color = Ink, fontSize = 18.sp)
                         PixelImage(opponentCrest, Modifier.padding(horizontal = 10.dp).size(48.dp), opponent.shortName)
-                        Text(opponent.shortName, color = Ink, fontFamily = Pixel, fontSize = 20.sp, textAlign = TextAlign.Center)
+                        Text(opponent.shortName, color = Ink, fontSize = 20.sp, textAlign = TextAlign.Center)
                     }
                 }
                 TicketStepper(world, onTicket, light = true)
@@ -236,7 +232,7 @@ fun HomeScreen(
                     .clickable(onClick = onPlay),
                 contentAlignment = Alignment.Center,
             ) {
-                Text("▶  JUGAR JORNADA  ◀", color = Cream, fontFamily = Pixel, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text("▶  JUGAR JORNADA  ◀", color = Cream, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             }
         } else if (world.seasonOver()) {
             Button(
@@ -244,7 +240,7 @@ fun HomeScreen(
                 modifier = Modifier.fillMaxWidth().height(64.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Orange, contentColor = Ink),
             ) {
-                Text("CERRAR TEMPORADA", fontFamily = Pixel, fontSize = 16.sp)
+                Text("CERRAR TEMPORADA", fontSize = 16.sp)
             }
         }
     }
@@ -277,12 +273,11 @@ private fun ClubShield(name: String, crest: es.patio.basket.pixel.PixelGrid, mod
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text("★  ★  ★", color = Color(0xFFFFC44D), fontSize = 10.sp)
-            Text("CB", color = Cream, fontFamily = Pixel, fontSize = 20.sp)
+            Text("CB", color = Cream, fontSize = 20.sp)
             PixelImage(crest, Modifier.size(36.dp), null)
             Text(
                 name.uppercase(),
                 color = Cream,
-                fontFamily = Pixel,
                 fontSize = 11.sp,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(horizontal = 18.dp),
@@ -302,7 +297,7 @@ private fun Sparkles() {
 }
 
 @Composable
-private fun TapBall(amount: Long, onTap: () -> Unit) {
+private fun TapBall(amount: Long, haptics: Boolean, onTap: () -> Unit) {
     val view = LocalView.current
     val scope = rememberCoroutineScope()
     val scale = remember { Animatable(1f) }
@@ -317,7 +312,7 @@ private fun TapBall(amount: Long, onTap: () -> Unit) {
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
                     onClick = {
-                        view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                        if (haptics) view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
                         onTap()
                         floaters += nextId
                         nextId += 1
@@ -349,7 +344,6 @@ private fun Floater(amount: Long, onDone: () -> Unit) {
         "+${amount.toEuros()}",
         modifier = Modifier.offset(y = (-20 - 56 * progress.value).dp),
         color = Color(0xFFFFC44D),
-        fontFamily = Pixel,
         fontSize = 18.sp,
         textAlign = TextAlign.Center,
     )
