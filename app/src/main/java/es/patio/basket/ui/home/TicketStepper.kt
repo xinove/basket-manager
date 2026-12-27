@@ -35,10 +35,14 @@ fun TicketStepper(world: World, onTicket: (Int) -> Unit, light: Boolean = false)
     val capacity = pavilionCapacity(pavilion)
     val morale = club.players.map { it.morale }.average().toInt()
     val crowd = attendance(capacity, price, fair, morale, club.fans)
-    val ink = if (light) Color(0xFF1A1208) else Color(0xFFFFF6E4)
+    val ink = if (light) Color(0xFF1A1208) else Color.White
+    if (!es.patio.basket.game.career.Unlocks.allows(world, es.patio.basket.game.career.Gate.ENTRADAS)) {
+        Text("Entrada · Nivel 2", color = ink, fontSize = 15.sp)
+        return
+    }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Button(onClick = { onTicket(price - 1) }) { Text("−") }
-        Text("$price €", color = ink, fontFamily = Pixel, fontSize = 16.sp)
+        Text("$price €", color = ink, fontSize = 16.sp)
         Button(onClick = { onTicket(price + 1) }) { Text("+") }
         Text("$crowd/$capacity · ${crowd * price} €", color = ink, fontSize = 14.sp, modifier = Modifier.padding(start = 4.dp))
     }

@@ -15,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import es.patio.basket.game.facilities.Facilities
@@ -44,6 +45,9 @@ fun FacilitiesScreen(world: es.patio.basket.game.model.World, onUpgrade: (String
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Facilities.kinds.forEach { kind ->
+            val basic = kind.id == "pabellon" || kind.id == "vestuarios"
+            val gate = if (basic) es.patio.basket.game.career.Gate.OBRAS else es.patio.basket.game.career.Gate.OBRAS_MAS
+            val open = es.patio.basket.game.career.Unlocks.allows(world, gate)
             val site = Facilities.site(club, kind.id)
             val next = site.level + 1
             val cost = if (next <= Facilities.MAX_LEVEL) Facilities.costFor(tier, next) else 0L
@@ -71,7 +75,9 @@ fun FacilitiesScreen(world: es.patio.basket.game.model.World, onUpgrade: (String
                         )
                     }
                 }
-                if (next <= Facilities.MAX_LEVEL && site.matchdaysLeft == 0) {
+                if (!open) {
+                    Text("Nivel ${gate.level}", color = Color.White)
+                } else if (next <= Facilities.MAX_LEVEL && site.matchdaysLeft == 0) {
                     Button(onClick = { onUpgrade(kind.id) }) { Text(cost.toEuros()) }
                 }
             }

@@ -1,7 +1,11 @@
 package es.patio.basket.game
 
 import es.patio.basket.game.career.CareerProgress
+import es.patio.basket.game.career.Events
+import es.patio.basket.game.career.Gate
 import es.patio.basket.game.career.Retirement
+import es.patio.basket.game.career.Staff
+import es.patio.basket.game.career.Unlocks
 import es.patio.basket.game.coach.CoachCareer
 import es.patio.basket.game.coach.SkillTree
 import es.patio.basket.game.economy.eurosPerTap
@@ -38,12 +42,17 @@ object GameActions {
             tapBonus = SkillTree.tapMultiplier(world.coach),
             shopLevel = club.facilityLevel("tienda"),
         )
-        return CareerProgress.sync(CareerProgress.recordTap(world.setUserBudget(world.moneyEuros + gain)))
+        val before = world.coach.xp
+        val tapped = CareerProgress.recordTap(world.setUserBudget(world.moneyEuros + gain))
+        return CareerProgress.sync(Unlocks.announce(before, tapped))
     }
 
     fun updateTactics(world: World, tactics: Tactics): World = world.updateClub(world.userClubId) { it.copy(tactics = tactics) }
 
     fun learn(world: World, skillId: String): World {
+        if (!Unlocks.allows(world, Gate.ARBOL)) {
+            return world.copy(messages = listOf("${Gate.ARBOL.title} · Nivel ${Gate.ARBOL.level}") + world.messages)
+        }
         return when (val result = SkillTree.learn(world.coach, skillId)) {
             is es.patio.basket.game.coach.LearnResult.Learned -> world.copy(
                 coach = result.coach,
@@ -54,19 +63,21 @@ object GameActions {
     }
 
     fun upgradeFacility(world: World, facilityId: String): World {
+        val gate = if (facilityId == "pabellon" || facilityId == "vestuarios") Gate.OBRAS else Gate.OBRAS_MAS
+        if (!Unlocks.allows(world, gate)) {
+            return world.copy(messages = listOf("${gate.title} · Nivel ${gate.level}") + world.messages)
+        }
         return when (val result = Facilities.upgrade(world, facilityId)) {
             is es.patio.basket.game.facilities.UpgradeResult.Done -> result.world
             is es.patio.basket.game.facilities.UpgradeResult.Blocked -> world.copy(messages = listOf(result.reason) + world.messages)
         }
     }
 
-    fun buy(world: World, playerId: String, fee: Long, salary: Long, years: Int): World = applyMarket(world) {
-        Market.buy(it, playerId, fee, salary, years)
-    }
+    fun buy(world: World, playerId: String, fee: Long, salary: Long, years: Int): World =
+        gated(world, Gate.MERCADO) { applyMarket(it) { Market.buy(it, playerId, fee, salary, years) } }
 
-    fun signFreeAgent(world: World, playerId: String, salary: Long, years: Int): World = applyMarket(world) {
-        Market.signFreeAgent(it, playerId, salary, years)
-    }
+    fun signFreeAgent(world: World, playerId: String, salary: Long, years: Int): World =
+        gated(world, Gate.MERCADO) { applyMarket(it) { Market.signFreeAgent(it, playerId, salary, years) } }
 
     fun respondOffer(world: World, offerId: String, accept: Boolean): World = applyMarket(world) {
         Market.respondToOffer(it, offerId, accept)
@@ -74,20 +85,20 @@ object GameActions {
 
     fun counterOffer(world: World, offerId: String): World = applyMarket(world) { Market.counterOffer(it, offerId) }
 
-    fun trade(world: World, userPlayerId: String, theirPlayerId: String, cash: Long): World = applyMarket(world) {
-        Market.trade(it, userPlayerId, theirPlayerId, cash)
-    }
+    fun trade(world: World, userPlayerId: String, theirPlayerId: String, cash: Long): World =
+        gated(world, Gate.CANJES) { applyMarket(it) { Market.trade(it, userPlayerId, theirPlayerId, cash) } }
 
-    fun bid(world: World, auctionId: String): World {
-        val lot = world.auctions.firstOrNull { it.id == auctionId } ?: return world
+    fun bid(world: World, auctionId: String): World = gated(world, Gate.SUBASTAS) { current ->
+        val lot = current.auctions.firstOrNull { it.id == auctionId } ?: return@gated current
         val amount = if (lot.leaderClubId == null) lot.incrementEuros else lot.bidEuros + lot.incrementEuros
-        return applyMarket(world) { Market.placeBid(it, auctionId, amount) }
+        applyMarket(current) { Market.placeBid(it, auctionId, amount) }
     }
 
     fun acceptJob(world: World, offerId: String): World = CoachCareer.accept(world, offerId)
 
     fun playNextRound(world: World, simulator: MatchSimulator = MatchSimulator()): World {
         val round = world.nextRoundToPlay() ?: return world
+        val beforeXp = world.coach.xp
         var working = world
         val tactic = SkillTree.tacticPower(working.coach)
         val tiers = working.tiers.map { tier ->
@@ -115,20 +126,21 @@ object GameActions {
         working = working.copy(tiers = tiers, seasonStarted = true)
         working = applyMatchday(working, round, simulator)
         working = Market.tickAuctions(working)
-        if (working.transferWindow() == es.patio.basket.game.model.TransferWindow.INVIERNO &&
+        if (Unlocks.allows(working, Gate.BANQUILLOS) &&
+            working.transferWindow() == es.patio.basket.game.model.TransferWindow.INVIERNO &&
             working.midSeasonOfferYear != working.seasonYear &&
             working.userPosition() <= 3
         ) {
             val offers = CoachCareer.offers(working, working.coach, fired = false, Random(matchSeed(working.seasonYear, "invierno")))
             working = working.copy(jobOffers = offers.ifEmpty { working.jobOffers }, midSeasonOfferYear = working.seasonYear)
         }
-        if (working.marketStamp != marketKey(working) && working.windowOpen()) {
+        if (Unlocks.allows(working, Gate.SUBASTAS) && working.marketStamp != marketKey(working) && working.windowOpen()) {
             working = Market.seedAuctions(working, Random(matchSeed(working.seasonYear, marketKey(working))))
                 .copy(marketStamp = marketKey(working))
         }
         working = Market.chaseListings(working)
         working = expirePaper(working)
-        if (round % 4 == 0 && working.jobOffers.size < 2) {
+        if (Unlocks.allows(working, Gate.BANQUILLOS) && round % 4 == 0 && working.jobOffers.size < 2) {
             val known = working.jobOffers.map { it.clubId }.toSet()
             val extra = CoachCareer.offers(working, working.coach, fired = false, Random(matchSeed(working.seasonYear, "empleo$round")))
                 .filter { it.clubId !in known }
@@ -136,15 +148,25 @@ object GameActions {
                 .map { it.copy(roundsLeft = 4) }
             working = working.copy(jobOffers = working.jobOffers + extra)
         }
-        if (round % 5 == 0) {
+        if (Unlocks.allows(working, Gate.BANDEJA) && round % 5 == 0) {
             val offer = Sponsors.roll(working, Random(matchSeed(working.seasonYear, "publi$round")))
             if (offer != null) working = working.copy(sponsorOffers = working.sponsorOffers + offer)
         }
         val won = working.lastLedger?.won == true
         val lineup = es.patio.basket.game.match.lineupScore(working.userClub())
         working = CareerProgress.recordMatch(working, won, lineup)
+        working = Staff.afterMatch(working, won, working.lastLedger?.atHome == true)
+        working = Events.tick(working, round, won, matchSeed(working.seasonYear, "evento$round"))
+        working = Unlocks.announce(beforeXp, working)
         working = Retirement.announce(working)
         return CareerProgress.sync(working)
+    }
+
+    private fun gated(world: World, gate: Gate, block: (World) -> World): World {
+        if (!Unlocks.allows(world, gate)) {
+            return world.copy(messages = listOf("${gate.title} · Nivel ${gate.level}") + world.messages)
+        }
+        return block(world)
     }
 
     fun closeSeason(world: World, random: Random): SeasonClose {
@@ -154,15 +176,48 @@ object GameActions {
 
     fun dismissToast(world: World): World = world.copy(toast = null)
 
-    fun listPlayer(world: World, playerId: String, asking: Long, auction: Boolean): World =
-        applyMarket(world) { Market.listPlayer(it, playerId, asking, auction) }
+    fun listPlayer(world: World, playerId: String, asking: Long, auction: Boolean): World {
+        val gate = if (auction) Gate.SUBASTAS else Gate.MERCADO
+        return gated(world, gate) { applyMarket(it) { Market.listPlayer(it, playerId, asking, auction) } }
+    }
 
     fun withdrawPlayer(world: World, playerId: String): World = Market.withdrawListing(world, playerId)
 
-    fun setTicket(world: World, price: Int): World {
+    fun setTicket(world: World, price: Int): World = gated(world, Gate.ENTRADAS) { current ->
         val clamped = price.coerceIn(1, 80)
-        return world.updateClub(world.userClubId) { it.copy(ticketEuros = clamped) }
+        current.updateClub(current.userClubId) { it.copy(ticketEuros = clamped) }
     }
+
+    fun hireAide(world: World, aideId: String): World {
+        val aide = es.patio.basket.game.career.Aide.entries.firstOrNull { it.id == aideId } ?: return world
+        return Staff.hire(world, aide)
+    }
+
+    fun suggestLineup(world: World): World {
+        if (Staff.rank(world, es.patio.basket.game.career.Aide.SEGUNDO) < 1) return world
+        val suggested = Staff.suggest(world.userClub())
+        return world.updateClub(world.userClubId) { suggested }
+    }
+
+    fun acknowledgeUnlock(world: World): World {
+        val id = world.unlockNotice ?: return world
+        return Unlocks.acknowledge(world, id)
+    }
+
+    fun advanceTutorial(world: World): World {
+        val step = world.tutorialStep + 1
+        return if (step >= 5) world.copy(tutorialDone = true, tutorialStep = 5) else world.copy(tutorialStep = step)
+    }
+
+    fun skipTutorial(world: World): World = world.copy(tutorialDone = true)
+
+    fun replayTutorial(world: World): World = world.copy(tutorialDone = false, tutorialStep = 0)
+
+    fun setHaptics(world: World, enabled: Boolean): World = world.copy(haptics = enabled)
+
+    fun chooseEvent(world: World, eventId: String, option: Int): World = Events.choose(world, eventId, option)
+
+    fun dismissEvent(world: World, eventId: String): World = Events.dismiss(world, eventId)
 
     fun acceptSponsor(world: World, offerId: String): World = applyMarket(world) { Sponsors.accept(it, offerId) }
 
@@ -192,6 +247,7 @@ object GameActions {
         world.copy(
             weeklyReports = world.weeklyReports.map { it.copy(read = true) },
             retirements = world.retirements.map { it.copy(read = true) },
+            events = world.events.map { if (it.resolved) it.copy(read = true) else it },
         )
 
     private fun expirePaper(world: World): World {
@@ -252,6 +308,7 @@ object GameActions {
                             gym = club.facilityLevel("gimnasio"),
                             medical = club.facilityLevel("medico"),
                             lockers = club.facilityLevel("vestuarios"),
+                            injuryScale = if (club.id == world.userClubId) Staff.injuryScale(world) else 1.0,
                         )
                         if (club.id == next.userClubId) reports += week.report
                         val tired = week.club

@@ -16,8 +16,8 @@ class PixelArtTest {
         val first = playerPortrait("patio-sur-base-0", team)
         val second = playerPortrait("patio-sur-base-0", team)
         assertTrue(first.pixels.contentEquals(second.pixels))
-        assertEquals(32, first.width)
-        assertEquals(32, first.height)
+        assertEquals(64, first.width)
+        assertEquals(64, first.height)
     }
 
     @Test
@@ -33,9 +33,9 @@ class PixelArtTest {
         val team = TeamPalettes.of("c-0-3")
         val portrait = playerPortrait("c-0-3-alero-0", team)
         val jerseyPixels = portrait.pixels.count { it == team.jersey }
-        assertTrue("pixeles de camiseta=$jerseyPixels", jerseyPixels >= 40)
+        assertTrue("pixeles de camiseta=$jerseyPixels", jerseyPixels >= 140)
         val opaque = portrait.pixels.count { (it ushr 24) != 0 }
-        assertTrue(opaque in 180..900)
+        assertTrue(opaque in 700..3800)
     }
 
     @Test

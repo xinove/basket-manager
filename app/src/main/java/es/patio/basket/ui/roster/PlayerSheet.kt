@@ -72,7 +72,7 @@ fun PlayerSheet(
     onRenew: (String) -> Unit,
 ) {
     val club = world.userClub()
-    val colors = remember(club.id) { TeamPalettes.of(club.id) }
+    val colors = remember(club.id, world.colorPreset) { TeamPalettes.resolve(club.id, world.colorPreset) }
     val portrait = remember(player.id, club.id) { playerPortrait(player.id, colors) }
     val listed = world.listings.any { it.playerId == player.id }
     val price = marketValue(player, world.userTier().index)
@@ -133,11 +133,14 @@ fun PlayerSheet(
                             contentAlignment = Alignment.Center,
                         ) { Glyph("close", 22.dp) }
                     }
-                    Text(player.fullName, color = Cream, fontFamily = Pixel, fontSize = 16.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                    Text(player.fullName, color = Color.White, fontSize = 20.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                    if (es.patio.basket.game.career.Staff.revealsPotential(world)) {
+                        Text("Potencial ${player.potential}", color = Color.White, fontSize = 14.sp)
+                    }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                         Chip(player.position.label, "shield")
                         Text("${player.age}", color = Cream, fontSize = 16.sp)
-                        Text("${matchMedia(player)}", color = Orange, fontFamily = Pixel, fontSize = 28.sp)
+                        Text("${matchMedia(player)}", color = Orange, fontSize = 28.sp)
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                         Chip(player.valueEuros.toEuros(), "coin")
@@ -182,7 +185,7 @@ fun PlayerSheet(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Glyph("door", 48.dp, danger = true)
-                Text(severance.toEuros(), color = Cream, fontFamily = Pixel, fontSize = 22.sp)
+                Text(severance.toEuros(), color = Cream, fontSize = 22.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Action("close", "No", Modifier.width(96.dp)) { confirmFire = false }
                     Action("door", "Sí", Modifier.width(96.dp), danger = true) {

@@ -148,6 +148,37 @@ data class World(
     val weeklyReports: List<WeeklyReport> = emptyList(),
     val retirements: List<RetirementNote> = emptyList(),
     val toast: String? = null,
+    val haptics: Boolean = true,
+    val tutorialStep: Int = 0,
+    val tutorialDone: Boolean = false,
+    val unlockNotice: String? = null,
+    val seenUnlocks: Set<String> = emptySet(),
+    val staff: Map<String, Int> = emptyMap(),
+    val colorPreset: Int = -1,
+    val avatarSeed: Int = 0,
+    val events: List<ClubNotice> = emptyList(),
+    val seenEvents: Set<String> = emptySet(),
+    val nextEventIn: Int = 0,
+    val pendingEventId: String? = null,
+    val eventCooldowns: Map<String, Int> = emptyMap(),
+    val lastEventKind: String? = null,
+)
+
+@Serializable
+data class ClubNotice(
+    val id: String,
+    val kind: String,
+    val title: String,
+    val body: String,
+    val round: Int,
+    val seasonYear: Int,
+    val choiceA: String? = null,
+    val choiceB: String? = null,
+    val resolved: Boolean = true,
+    val read: Boolean = false,
+    val effect: String = "",
+    val effectB: String = "",
+    val good: Boolean = true,
 )
 
 @Serializable
@@ -191,5 +222,6 @@ data class WeeklyReport(
     val rises: List<FormLine> = emptyList(),
     val drops: List<FormLine> = emptyList(),
     val warnings: List<String> = emptyList(),
+    val notices: List<String> = emptyList(),
     val read: Boolean = false,
 )

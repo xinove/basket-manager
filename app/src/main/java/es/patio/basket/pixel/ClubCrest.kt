@@ -63,8 +63,8 @@ private val symbols = listOf(
     ),
 )
 
-fun clubCrest(clubId: String): PixelGrid {
-    val team = TeamPalettes.of(clubId)
+fun clubCrest(clubId: String, colors: TeamColors = TeamPalettes.of(clubId)): PixelGrid {
+    val team = colors
     val canvas = PixelCanvas(32, 32)
     val rng = PixelRng(pixelSeed("crest:$clubId"))
     val symbol = symbols[rng.next(symbols.size)]

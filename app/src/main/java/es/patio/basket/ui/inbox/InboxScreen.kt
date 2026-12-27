@@ -16,6 +16,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import es.patio.basket.game.model.OfferStatus
@@ -39,6 +40,7 @@ fun InboxScreen(
     onRejectSponsor: (String) -> Unit,
     onNegotiateSponsor: (String) -> Unit,
     onMarkRead: () -> Unit,
+    onChooseEvent: (String, Int) -> Unit = { _, _ -> },
 ) {
     Column(
         modifier = Modifier
@@ -61,6 +63,18 @@ fun InboxScreen(
                     Text(if (note.announced) "Anuncia retirada" else "Retirada", style = MaterialTheme.typography.titleSmall)
                     Text("${note.playerName}, ${note.age} · ${note.clubName}")
                     if (note.idol) Text("La afición se despide.")
+                }
+            }
+        }
+        Text("Avisos", style = MaterialTheme.typography.titleMedium)
+        if (world.events.isEmpty()) Text("Todavía no ha pasado nada fuera de la pista.")
+        world.events.forEach { notice ->
+            Column(Modifier.fillMaxWidth().arcadeCard().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(notice.title, style = MaterialTheme.typography.titleMedium, color = Color.White)
+                Text(notice.body, color = Color.White)
+                if (!notice.resolved && notice.choiceA != null && notice.choiceB != null) {
+                    Button(onClick = { onChooseEvent(notice.id, 0) }) { Text(notice.choiceA) }
+                    Button(onClick = { onChooseEvent(notice.id, 1) }) { Text(notice.choiceB) }
                 }
             }
         }
@@ -90,6 +104,7 @@ fun InboxScreen(
                     Text("${line.playerName} baja de ${line.mediaBefore} a ${line.mediaAfter} (${line.reason}).")
                 }
                 report.warnings.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
+                report.notices.forEach { Text(it, color = Color.White) }
                 if (!report.read) {
                     TextButton(onClick = onMarkRead) { Text("Marcar leídos") }
                 }
