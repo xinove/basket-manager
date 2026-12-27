@@ -89,6 +89,7 @@ object WorldGenerator {
             freeAgents = List(6) { index ->
                 freeAgent(index, random, usedNames)
             },
+            nextEventIn = 2 + random.nextInt(4),
         )
         return Market.seedAuctions(seeded, random)
     }

@@ -86,6 +86,7 @@ object Medical {
         gym: Int,
         medical: Int,
         lockers: Int,
+        injuryScale: Double = 1.0,
     ): WeekResult {
         val random = Random(seed)
         val starters = startingFive(club).map { it.id }.toSet()
@@ -123,7 +124,7 @@ object Medical {
                 suspendedMatchdays = suspended,
                 fitness = fitness,
             )
-            val rolled = if (healed.available && !healed.resting && random.nextDouble() < chance(healed, minutes, gym, medical)) {
+            val rolled = if (healed.available && !healed.resting && random.nextDouble() < chance(healed, minutes, gym, medical) * injuryScale) {
                 prescribe(healed, random, gym, medical, minutes)
             } else {
                 null

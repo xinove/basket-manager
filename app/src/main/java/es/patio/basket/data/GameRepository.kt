@@ -36,7 +36,7 @@ class GameRepository(private val dataStore: DataStore<Preferences>) {
             if (saved.version < Pyramid.SAVE_VERSION || saved.world.saveVersion < Pyramid.SAVE_VERSION) {
                 LoadedGame(persistNewGame(), RESET_NOTICE)
             } else {
-                LoadedGame(saved.world, null)
+                LoadedGame(es.patio.basket.game.career.Unlocks.migrate(saved.world), null)
             }
         } catch (_: SerializationException) {
             LoadedGame(persistNewGame(), RESET_NOTICE)

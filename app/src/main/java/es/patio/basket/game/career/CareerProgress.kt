@@ -37,24 +37,37 @@ object CareerProgress {
 
     fun level(xp: Int): Int {
         var rank = 1
-        var need = 20
+        var need = 2
         var left = xp.coerceAtLeast(0)
         while (left >= need && rank < 60) {
             left -= need
             rank += 1
-            need += 12
+            need += 6
         }
         return rank
     }
 
+    fun xpForLevel(target: Int): Int {
+        if (target <= 1) return 0
+        var xp = 0
+        var need = 2
+        var rank = 1
+        while (rank < target) {
+            xp += need
+            rank += 1
+            need += 6
+        }
+        return xp
+    }
+
     fun levelSpan(xp: Int): Pair<Int, Int> {
         var rank = 1
-        var need = 20
+        var need = 2
         var left = xp.coerceAtLeast(0)
         while (left >= need && rank < 60) {
             left -= need
             rank += 1
-            need += 12
+            need += 6
         }
         return left to need
     }

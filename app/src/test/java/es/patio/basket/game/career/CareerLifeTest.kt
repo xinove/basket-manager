@@ -62,8 +62,8 @@ class CareerLifeTest {
     @Test
     fun la_experiencia_sube_de_nivel_y_un_logro_da_conocimiento() {
         assertEquals(1, CareerProgress.level(0))
-        assertEquals(2, CareerProgress.level(20))
-        assertTrue(CareerProgress.level(200) > 3)
+        assertEquals(2, CareerProgress.level(2))
+        assertTrue(CareerProgress.level(200) > 6)
         val coach = Coach(wins = 100, matches = 140)
         val world = WorldGenerator.create(Random(1)).copy(coach = coach)
         val synced = CareerProgress.sync(world)
