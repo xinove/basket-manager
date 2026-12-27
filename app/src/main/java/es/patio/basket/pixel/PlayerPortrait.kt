@@ -3,14 +3,14 @@ package es.patio.basket.pixel
 private data class Skin(val base: Int, val shadow: Int, val highlight: Int, val blush: Int)
 
 private val skins = listOf(
-    Skin(argb(255, 224, 196), argb(224, 176, 146), argb(255, 240, 222), argb(232, 150, 132)),
-    Skin(argb(241, 196, 154), argb(206, 150, 112), argb(255, 220, 186), argb(214, 128, 104)),
-    Skin(argb(214, 158, 112), argb(176, 116, 78), argb(232, 184, 140), argb(188, 104, 82)),
-    Skin(argb(176, 118, 82), argb(138, 84, 56), argb(198, 142, 104), argb(156, 86, 68)),
-    Skin(argb(138, 88, 60), argb(102, 60, 40), argb(164, 110, 78), argb(128, 70, 54)),
-    Skin(argb(104, 66, 46), argb(74, 44, 30), argb(132, 88, 62), argb(112, 62, 48)),
-    Skin(argb(78, 50, 36), argb(52, 32, 22), argb(104, 70, 50), argb(92, 52, 40)),
-    Skin(argb(232, 186, 150), argb(196, 140, 108), argb(248, 214, 184), argb(220, 140, 120)),
+    Skin(argb(255, 224, 198), argb(226, 178, 148), argb(255, 242, 226), argb(232, 148, 130)),
+    Skin(argb(242, 198, 156), argb(208, 152, 114), argb(255, 222, 188), argb(214, 126, 102)),
+    Skin(argb(216, 160, 114), argb(176, 116, 78), argb(234, 186, 142), argb(188, 102, 80)),
+    Skin(argb(178, 120, 84), argb(138, 84, 56), argb(200, 144, 106), argb(156, 84, 66)),
+    Skin(argb(140, 90, 62), argb(102, 60, 40), argb(166, 112, 80), argb(128, 68, 52)),
+    Skin(argb(106, 68, 48), argb(74, 44, 30), argb(134, 90, 64), argb(112, 60, 46)),
+    Skin(argb(80, 52, 38), argb(52, 32, 22), argb(106, 72, 52), argb(92, 50, 38)),
+    Skin(argb(234, 188, 152), argb(198, 142, 110), argb(250, 216, 186), argb(220, 138, 118)),
 )
 
 private val hairColors = intArrayOf(
@@ -26,10 +26,16 @@ private val hairColors = intArrayOf(
     argb(36, 64, 92),
 )
 
+private val eyeColors = intArrayOf(
+    argb(62, 42, 28),
+    argb(48, 78, 52),
+    argb(52, 78, 120),
+    argb(90, 62, 36),
+)
+
 private const val OUTLINE = 0xFF0B1220.toInt()
 private const val NUMBER = 0xFFF6E7C8.toInt()
-private const val EYE = 0xFF1A120C.toInt()
-private val EYE_WHITE = argb(255, 248, 244, 230)
+private val EYE_WHITE = argb(255, 250, 244)
 
 fun jerseyNumber(playerId: String): Int = pixelSeed("dorsal:$playerId").positiveMod(99) + 1
 
@@ -40,116 +46,118 @@ fun playerPortrait(playerId: String, team: TeamColors): PixelGrid {
     val hairStyle = rng.next(12)
     val facialHair = rng.next(6)
     val headband = rng.next(4)
-    val eyeStyle = rng.next(3)
+    val eye = eyeColors[rng.next(eyeColors.size)]
     val mouth = rng.next(4)
     val brow = rng.next(3)
     val number = jerseyNumber(playerId)
-    val canvas = PixelCanvas(48, 48)
+    val canvas = PixelCanvas(64, 64)
     paintBackHair(canvas, hairStyle, hair)
     paintHead(canvas, skin)
     paintEars(canvas, skin)
     paintFrontHair(canvas, hairStyle, hair)
     paintHeadband(canvas, headband, team.trim)
-    paintBeard(canvas, facialHair, shade(hair, -10))
-    paintFace(canvas, skin, hair, eyeStyle, mouth, brow)
+    paintBeard(canvas, facialHair, shade(hair, -8))
+    paintFace(canvas, skin, hair, eye, mouth, brow)
     paintJersey(canvas, team, skin)
-    paintNumber(canvas, number)
+    paintNumber(canvas, number, team.ink)
     canvas.outline(OUTLINE)
     return canvas.toGrid()
 }
 
 private fun paintBackHair(canvas: PixelCanvas, style: Int, hair: Int) {
     when (style) {
-        4, 8 -> fillEllipse(canvas, 23.5, 14.0, 13.5, 12.5, hair)
+        4, 8 -> fillEllipse(canvas, 31.5, 18.0, 18.0, 16.5, hair)
         6, 10 -> {
-            canvas.fill(10, 12, 5, 24, hair)
-            canvas.fill(33, 12, 5, 24, hair)
+            canvas.fill(13, 16, 7, 32, hair)
+            canvas.fill(44, 16, 7, 32, hair)
         }
-        11 -> fillEllipse(canvas, 23.5, 12.0, 14.0, 8.0, hair)
+        11 -> fillEllipse(canvas, 31.5, 16.0, 19.0, 11.0, hair)
         else -> Unit
     }
 }
 
 private fun paintHead(canvas: PixelCanvas, skin: Skin) {
-    for (y in 4..28) {
-        for (x in 12..35) {
-            if (!inEllipse(x, y, 23.5, 15.5, 10.2, 11.0)) continue
+    for (y in 6..38) {
+        for (x in 16..47) {
+            if (!inEllipse(x, y, 31.5, 21.0, 13.6, 14.4)) continue
             val tone = when {
-                x < 18 -> skin.shadow
-                x > 29 && y < 14 -> skin.highlight
-                y > 22 -> skin.shadow
+                x < 24 -> skin.shadow
+                x > 39 && y < 18 -> skin.highlight
+                y > 30 -> skin.shadow
                 else -> skin.base
             }
             canvas.plot(x, y, tone)
         }
     }
-    canvas.fill(21, 26, 6, 5, skin.shadow)
-    canvas.plot(17, 20, skin.blush)
-    canvas.plot(30, 20, skin.blush)
+    canvas.fill(28, 36, 8, 6, skin.shadow)
+    canvas.fill(27, 40, 10, 3, skin.base)
+    canvas.plot(22, 27, skin.blush)
+    canvas.plot(23, 28, skin.blush)
+    canvas.plot(40, 27, skin.blush)
+    canvas.plot(41, 28, skin.blush)
 }
 
 private fun paintEars(canvas: PixelCanvas, skin: Skin) {
-    canvas.fill(10, 15, 3, 5, skin.shadow)
-    canvas.fill(35, 15, 3, 5, skin.base)
-    canvas.plot(11, 17, skin.base)
-    canvas.plot(36, 17, skin.highlight)
+    canvas.fill(13, 20, 4, 7, skin.shadow)
+    canvas.fill(47, 20, 4, 7, skin.base)
+    canvas.fill(14, 22, 2, 3, skin.base)
+    canvas.fill(48, 22, 2, 3, skin.highlight)
 }
 
 private fun paintFrontHair(canvas: PixelCanvas, style: Int, hair: Int) {
-    val shine = shade(hair, 36)
+    val shine = shade(hair, 42)
     when (style) {
         0 -> {
-            canvas.plot(28, 8, shine)
-            canvas.plot(29, 9, hair)
+            canvas.fill(36, 10, 3, 2, shine)
+            canvas.plot(38, 12, hair)
         }
-        1 -> coverHead(canvas, hair) { _, y -> y <= 9 }
+        1 -> coverHead(canvas, hair) { _, y -> y <= 13 }
         2 -> {
-            coverHead(canvas, hair) { _, y -> y <= 10 }
-            coverHead(canvas, hair) { x, y -> y in 11..18 && (x <= 15 || x >= 32) }
+            coverHead(canvas, hair) { _, y -> y <= 14 }
+            coverHead(canvas, hair) { x, y -> y in 15..24 && (x <= 20 || x >= 43) }
         }
         3 -> {
-            coverHead(canvas, hair) { _, y -> y <= 10 }
-            coverHead(canvas, hair) { x, y -> y in 10..16 && x <= 18 }
-            canvas.plot(16, 17, hair)
+            coverHead(canvas, hair) { _, y -> y <= 14 }
+            coverHead(canvas, hair) { x, y -> y in 14..22 && x <= 24 }
+            canvas.fill(20, 22, 3, 3, hair)
         }
-        4 -> coverHead(canvas, hair) { _, y -> y <= 9 }
+        4 -> coverHead(canvas, hair) { _, y -> y <= 13 }
         5 -> {
-            canvas.fill(21, 1, 6, 10, hair)
-            canvas.fill(19, 3, 10, 3, hair)
-            canvas.plot(23, 0, hair)
-            canvas.plot(24, 0, shine)
+            canvas.fill(28, 1, 8, 14, hair)
+            canvas.fill(26, 3, 12, 4, hair)
+            canvas.fill(30, 0, 4, 2, shine)
         }
-        6 -> coverHead(canvas, hair) { _, y -> y <= 10 }
+        6 -> coverHead(canvas, hair) { _, y -> y <= 14 }
         7 -> {
-            coverHead(canvas, hair) { _, y -> y <= 10 }
-            intArrayOf(15, 18, 21, 24, 27, 30).forEach { x ->
-                canvas.plot(x, 5, hair)
-                canvas.plot(x, 4, shine)
+            coverHead(canvas, hair) { _, y -> y <= 14 }
+            intArrayOf(20, 24, 28, 32, 36, 40).forEach { x ->
+                canvas.fill(x, 6, 2, 4, hair)
+                canvas.plot(x, 5, shine)
             }
         }
         8 -> {
-            coverHead(canvas, hair) { _, y -> y <= 9 }
-            canvas.fill(14, 10, 3, 8, hair)
+            coverHead(canvas, hair) { _, y -> y <= 13 }
+            canvas.fill(18, 14, 4, 12, hair)
         }
         9 -> {
-            coverHead(canvas, hair) { _, y -> y <= 8 }
-            canvas.fill(20, 6, 8, 2, shine)
+            coverHead(canvas, hair) { _, y -> y <= 12 }
+            canvas.fill(26, 9, 12, 2, shine)
         }
         10 -> {
-            coverHead(canvas, hair) { _, y -> y <= 10 }
-            canvas.fill(12, 16, 4, 10, hair)
-            canvas.fill(32, 16, 4, 10, hair)
+            coverHead(canvas, hair) { _, y -> y <= 14 }
+            canvas.fill(15, 20, 5, 16, hair)
+            canvas.fill(44, 20, 5, 16, hair)
         }
         else -> {
-            coverHead(canvas, hair) { _, y -> y <= 11 }
-            canvas.fill(18, 8, 12, 2, shine)
+            coverHead(canvas, hair) { _, y -> y <= 15 }
+            canvas.fill(24, 11, 16, 2, shine)
         }
     }
 }
 
 private fun coverHead(canvas: PixelCanvas, color: Int, include: (x: Int, y: Int) -> Boolean) {
-    for (y in 3..26) {
-        for (x in 11..36) {
+    for (y in 4..34) {
+        for (x in 14..49) {
             if (canvas.at(x, y) == 0) continue
             if (include(x, y)) canvas.plot(x, y, color)
         }
@@ -158,16 +166,15 @@ private fun coverHead(canvas: PixelCanvas, color: Int, include: (x: Int, y: Int)
 
 private fun paintHeadband(canvas: PixelCanvas, style: Int, trim: Int) {
     if (style == 0) return
-    val rows = if (style == 2) intArrayOf(11, 12) else intArrayOf(12)
+    val rows = if (style == 2) intArrayOf(15, 16, 17) else intArrayOf(16, 17)
     for (y in rows) {
-        for (x in 14..33) {
+        for (x in 18..45) {
             if (canvas.at(x, y) != 0) canvas.plot(x, y, trim)
         }
     }
     if (style == 3) {
-        canvas.plot(35, 12, trim)
-        canvas.plot(36, 13, trim)
-        canvas.plot(35, 13, shade(trim, -30))
+        canvas.fill(46, 16, 3, 2, trim)
+        canvas.plot(48, 18, shade(trim, -28))
     }
 }
 
@@ -175,103 +182,107 @@ private fun paintBeard(canvas: PixelCanvas, style: Int, color: Int) {
     when (style) {
         0 -> Unit
         1 -> {
-            for (y in 21..25) {
-                for (x in 18..29) {
+            for (y in 29..34) {
+                for (x in 24..39) {
                     if ((x + y) % 2 == 0 && canvas.at(x, y) != 0) canvas.plot(x, y, color)
                 }
             }
         }
-        2 -> canvas.fill(20, 21, 8, 1, color)
+        2 -> canvas.fill(26, 29, 12, 2, color)
         3 -> {
-            canvas.fill(20, 21, 8, 1, color)
-            canvas.fill(21, 24, 6, 3, color)
+            canvas.fill(26, 29, 12, 2, color)
+            canvas.fill(28, 33, 8, 4, color)
         }
         4 -> {
-            canvas.fill(19, 22, 2, 3, color)
-            canvas.fill(27, 22, 2, 3, color)
+            canvas.fill(25, 30, 3, 4, color)
+            canvas.fill(36, 30, 3, 4, color)
         }
         else -> {
-            for (y in 20..26) {
-                for (x in 16..31) {
-                    if (canvas.at(x, y) != 0 && !(y == 23 && x in 21..26)) canvas.plot(x, y, color)
+            for (y in 28..36) {
+                for (x in 22..41) {
+                    if (canvas.at(x, y) != 0 && !(y in 31..33 && x in 28..35)) canvas.plot(x, y, color)
                 }
             }
         }
     }
 }
 
-private fun paintFace(canvas: PixelCanvas, skin: Skin, hair: Int, eyeStyle: Int, mouth: Int, browStyle: Int) {
-    val brow = shade(hair, -8)
-    val browY = if (browStyle == 0) 13 else 12
-    canvas.fill(16, browY, 5, 1, brow)
-    canvas.fill(27, browY, 5, 1, brow)
+private fun paintFace(canvas: PixelCanvas, skin: Skin, hair: Int, eye: Int, mouth: Int, browStyle: Int) {
+    val brow = shade(hair, -6)
+    val browY = if (browStyle == 0) 18 else 17
+    canvas.fill(21, browY, 7, 2, brow)
+    canvas.fill(36, browY, 7, 2, brow)
     if (browStyle == 2) {
-        canvas.plot(16, browY + 1, brow)
-        canvas.plot(31, browY + 1, brow)
+        canvas.plot(21, browY + 2, brow)
+        canvas.plot(42, browY + 2, brow)
     }
-    val pupilShift = eyeStyle
-    canvas.fill(16, 16, 5, 3, EYE_WHITE)
-    canvas.fill(27, 16, 5, 3, EYE_WHITE)
-    canvas.fill(18 + pupilShift.coerceAtMost(1), 16, 2, 3, EYE)
-    canvas.fill(29 + pupilShift.coerceAtMost(1), 16, 2, 3, EYE)
-    canvas.plot(16, 16, argb(255, 255, 255, 255))
-    canvas.plot(27, 16, argb(255, 255, 255, 255))
-    canvas.plot(23, 19, skin.shadow)
-    canvas.plot(24, 20, skin.shadow)
-    canvas.plot(23, 20, skin.highlight)
+    canvas.fill(21, 22, 7, 4, EYE_WHITE)
+    canvas.fill(36, 22, 7, 4, EYE_WHITE)
+    canvas.fill(23, 22, 3, 4, eye)
+    canvas.fill(38, 22, 3, 4, eye)
+    canvas.plot(24, 23, argb(255, 255, 255))
+    canvas.plot(39, 23, argb(255, 255, 255))
+    canvas.fill(30, 26, 2, 3, skin.shadow)
+    canvas.plot(31, 28, skin.highlight)
+    canvas.plot(29, 28, skin.shadow)
     when (mouth) {
         0 -> {
-            canvas.plot(20, 23, EYE)
-            canvas.fill(21, 24, 6, 1, EYE)
-            canvas.plot(27, 23, EYE)
+            canvas.plot(26, 32, shade(skin.shadow, -20))
+            canvas.fill(27, 33, 10, 1, shade(skin.shadow, -30))
+            canvas.plot(37, 32, shade(skin.shadow, -20))
         }
-        1 -> canvas.fill(21, 23, 6, 1, EYE)
+        1 -> canvas.fill(28, 32, 8, 1, shade(skin.shadow, -24))
         2 -> {
-            canvas.fill(21, 23, 6, 2, EYE)
-            canvas.fill(22, 23, 4, 1, skin.highlight)
+            canvas.fill(28, 32, 8, 2, argb(92, 42, 40))
+            canvas.fill(29, 32, 6, 1, argb(232, 236, 230))
         }
         else -> {
-            canvas.fill(22, 23, 4, 1, EYE)
-            canvas.plot(21, 24, skin.shadow)
-            canvas.plot(26, 24, skin.shadow)
+            canvas.fill(29, 32, 6, 1, shade(skin.shadow, -20))
+            canvas.plot(28, 33, skin.shadow)
+            canvas.plot(35, 33, skin.shadow)
         }
     }
 }
 
 private fun paintJersey(canvas: PixelCanvas, team: TeamColors, skin: Skin) {
-    canvas.fill(6, 30, 8, 8, team.trim)
-    canvas.fill(34, 30, 8, 8, team.trim)
-    for (y in 30..46) {
-        val inset = if (y >= 44) y - 43 else 0
-        canvas.fill(9 + inset, y, 30 - inset * 2, 1, team.jersey)
-        canvas.plot(10 + inset, y, shade(team.jersey, -24))
-        canvas.plot(36 - inset, y, shade(team.jersey, 18))
+    canvas.fill(6, 42, 12, 10, team.trim)
+    canvas.fill(46, 42, 12, 10, team.trim)
+    canvas.fill(8, 44, 8, 8, shade(team.trim, -18))
+    for (y in 42..62) {
+        val inset = if (y >= 59) y - 58 else 0
+        canvas.fill(12 + inset, y, 40 - inset * 2, 1, team.jersey)
+        canvas.fill(13 + inset, y, 2, 1, shade(team.jersey, -28))
+        canvas.fill(48 - inset, y, 2, 1, shade(team.jersey, 16))
     }
-    canvas.fill(12, 30, 2, 16, team.trim)
-    canvas.fill(34, 30, 2, 16, team.trim)
-    canvas.plot(23, 30, skin.base)
-    canvas.plot(24, 30, skin.base)
-    canvas.plot(22, 31, skin.shadow)
-    canvas.plot(25, 31, skin.shadow)
-    canvas.fill(22, 32, 4, 1, shade(team.jersey, -32))
+    canvas.fill(16, 42, 3, 20, team.trim)
+    canvas.fill(45, 42, 3, 20, team.trim)
+    canvas.fill(28, 42, 8, 2, skin.base)
+    canvas.fill(27, 44, 10, 2, shade(team.jersey, -34))
+    canvas.plot(31, 43, skin.shadow)
+    canvas.plot(32, 43, skin.shadow)
 }
 
-private fun paintNumber(canvas: PixelCanvas, number: Int) {
-    val shadow = shade(NUMBER, -50)
+private fun paintNumber(canvas: PixelCanvas, number: Int, ink: Int) {
+    val shadow = shade(ink, -20)
     if (number >= 10) {
-        stampDigit(canvas, number / 10, 18, 36, shadow)
-        stampDigit(canvas, number / 10, 17, 35, NUMBER)
-        stampDigit(canvas, number % 10, 26, 36, shadow)
-        stampDigit(canvas, number % 10, 25, 35, NUMBER)
+        stampDigit(canvas, number / 10, 22, 50, shadow)
+        stampDigit(canvas, number / 10, 21, 49, NUMBER)
+        stampDigit(canvas, number % 10, 34, 50, shadow)
+        stampDigit(canvas, number % 10, 33, 49, NUMBER)
     } else {
-        stampDigit(canvas, number, 23, 36, shadow)
-        stampDigit(canvas, number, 22, 35, NUMBER)
+        stampDigit(canvas, number, 29, 50, shadow)
+        stampDigit(canvas, number, 28, 49, NUMBER)
     }
 }
 
 private fun stampDigit(canvas: PixelCanvas, digit: Int, x: Int, y: Int, color: Int) {
-    canvas.glyph(digitGlyphs[digit], x, y, color)
-    canvas.glyph(digitGlyphs[digit], x + 3, y, color)
+    val rows = digitGlyphs[digit]
+    rows.forEachIndexed { row, bits ->
+        for (column in 0 until 3) {
+            val on = (bits shr (2 - column)) and 1 == 1
+            if (on) canvas.fill(x + column * 2, y + row * 2, 2, 2, color)
+        }
+    }
 }
 
 private fun inEllipse(x: Int, y: Int, cx: Double, cy: Double, rx: Double, ry: Double): Boolean {

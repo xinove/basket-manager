@@ -29,7 +29,9 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.draw.alpha
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -112,8 +114,9 @@ fun PatioApp(viewModel: GameViewModel) {
         Destination.INSTALACIONES to Gate.OBRAS,
         Destination.ENTRENADOR to Gate.STAFF,
     )
-    Box(Modifier.fillMaxSize()) {
-        CourtFloor(Modifier.fillMaxSize())
+    val anchors = remember { mutableStateMapOf<String, androidx.compose.ui.geometry.Rect>() }
+    Box(Modifier.fillMaxSize().background(Color(0xFF0E1A33))) {
+        CourtFloor(Modifier.fillMaxWidth().height(10.dp).align(Alignment.BottomCenter).alpha(0.28f))
     Scaffold(
         containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -190,6 +193,7 @@ fun PatioApp(viewModel: GameViewModel) {
                     onPlay = viewModel::playRound,
                     onCloseSeason = viewModel::closeSeason,
                     onTicket = viewModel::setTicket,
+                    onAnchor = { key, rect -> anchors[key] = rect },
                 )
                 Destination.PLANTILLA -> RosterScreen(
                     world = world,
@@ -258,6 +262,12 @@ fun PatioApp(viewModel: GameViewModel) {
             ledger = ledger,
             onDismiss = viewModel::dismissLedger,
             onTicket = viewModel::setTicket,
+            tutorial = !world.tutorialDone && world.tutorialStep == 3,
+            onTutorialNext = {
+                viewModel.advanceTutorial()
+                viewModel.dismissLedger()
+            },
+            onTutorialSkip = viewModel::skipTutorial,
         )
     }
     world.toast?.let { text ->
@@ -285,7 +295,19 @@ fun PatioApp(viewModel: GameViewModel) {
         )
     }
     if (world.lastLedger == null && !world.tutorialDone) {
-        TutorialOverlay(world.tutorialStep, onNext = viewModel::advanceTutorial, onSkip = viewModel::skipTutorial)
+        val key = when (world.tutorialStep) {
+            0 -> "ball"
+            1 -> "lineup"
+            2 -> "play"
+            4 -> "goal"
+            else -> "ball"
+        }
+        TutorialOverlay(
+            step = world.tutorialStep,
+            target = anchors[key],
+            onNext = viewModel::advanceTutorial,
+            onSkip = viewModel::skipTutorial,
+        )
     }
     if (world.lastLedger == null) world.unlockNotice?.let { id ->
         val gate = Gate.entries.firstOrNull { it.name == id }

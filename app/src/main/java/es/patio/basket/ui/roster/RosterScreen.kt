@@ -69,11 +69,11 @@ private val Orange = Color(0xFFE07020)
 private const val COURT_ASPECT = 852f / 789f
 
 private val spotAnchor = mapOf(
-    Position.BASE to (0.50f to 0.84f),
-    Position.ESCOLTA to (0.86f to 0.30f),
-    Position.ALERO to (0.14f to 0.46f),
-    Position.ALA_PIVOT to (0.82f to 0.58f),
-    Position.PIVOT to (0.30f to 0.24f),
+    Position.BASE to (0.50f to 0.64f),
+    Position.ESCOLTA to (0.78f to 0.04f),
+    Position.ALERO to (0.20f to 0.36f),
+    Position.ALA_PIVOT to (0.80f to 0.36f),
+    Position.PIVOT to (0.22f to 0.04f),
 )
 
 @Composable
@@ -129,7 +129,7 @@ fun RosterScreen(
                 }
             }
             items(group, key = { it.id }) { player ->
-                PlayerRow(player, club.id, starterIds.contains(player.id)) { selectedId = player.id }
+                PlayerRow(player, colors, starterIds.contains(player.id)) { selectedId = player.id }
             }
         }
         item { Box(Modifier.height(16.dp)) }
@@ -214,39 +214,37 @@ private fun HalfCourt(
                 contentDescription = "Media pista",
                 contentScale = ContentScale.FillWidth,
             )
+            val compact = courtHeight < 330.dp
+            val cardHeight = if (compact) 108.dp else 112.dp
+            val portraitSize = if (compact) 32.dp else 46.dp
             slots.forEach { slot ->
                 val (fx, fy) = spotAnchor[slot.role] ?: (0.5f to 0.5f)
                 val portrait = remember(slot.player.id, clubId) { playerPortrait(slot.player.id, colors) }
-                val token = 48.dp
+                val token = 74.dp
                 Column(
                     Modifier
                         .offset(
-                            x = courtWidth * fx - token / 2,
-                            y = (courtHeight * fy - 16.dp).coerceIn(courtHeight * 0.15f, courtHeight - 62.dp),
+                            x = (courtWidth * fx - token / 2).coerceIn(2.dp, (courtWidth - token - 2.dp).coerceAtLeast(2.dp)),
+                            y = (courtHeight * fy - 8.dp).coerceIn(2.dp, (courtHeight - cardHeight - 2.dp).coerceAtLeast(2.dp)),
                         )
                         .width(token)
-                        .clickable { onSpot(slot.role) },
+                        .height(cardHeight)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color(0xF2102033))
+                        .clickable { onSpot(slot.role) }
+                        .padding(3.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Box(Modifier.size(36.dp).clip(RoundedCornerShape(4.dp)).background(Card)) {
+                    Box(Modifier.size(portraitSize).clip(RoundedCornerShape(6.dp)).background(Card)) {
                         PortraitWithMarks(slot.player, portrait, Modifier.fillMaxSize())
                     }
-                    Text(
-                        "${jerseyNumber(slot.player.id)} · ${matchMedia(slot.player)}",
-                        modifier = Modifier.fillMaxWidth().background(Orange),
-                        color = Color.White,
-                        fontSize = 10.sp,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                    )
+                    Text("Nº ${jerseyNumber(slot.player.id)}", color = Color.White, fontSize = 11.sp, maxLines = 1)
+                    Text("Media ${matchMedia(slot.player)}", color = Color.White, fontSize = 11.sp, maxLines = 1)
                     Text(
                         slot.player.lastName,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(Color(0xE6102033))
-                            .padding(horizontal = 1.dp),
-                        color = if (positionFactor(slot.role, slot.player) < 1.0) Color(0xFFFFC857) else Cream,
-                        fontSize = 9.sp,
+                        modifier = Modifier.fillMaxWidth(),
+                        color = Color.White,
+                        fontSize = 11.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         textAlign = TextAlign.Center,
@@ -258,9 +256,8 @@ private fun HalfCourt(
 }
 
 @Composable
-private fun PlayerRow(player: Player, clubId: String, starter: Boolean, onClick: () -> Unit) {
-    val colors = remember(clubId) { TeamPalettes.of(clubId) }
-    val portrait = remember(player.id, clubId) { playerPortrait(player.id, colors) }
+private fun PlayerRow(player: Player, colors: es.patio.basket.pixel.TeamColors, starter: Boolean, onClick: () -> Unit) {
+    val portrait = remember(player.id, colors) { playerPortrait(player.id, colors) }
     Row(
         Modifier
             .fillMaxWidth()

@@ -14,8 +14,21 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ThumbUp
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
@@ -72,21 +85,25 @@ fun StartScreen(
         animationSpec = infiniteRepeatable(tween(700), RepeatMode.Reverse),
         label = "bounce",
     )
-    Box(Modifier.fillMaxSize()) {
-        CourtFloor(Modifier.fillMaxSize())
+    Box(Modifier.fillMaxSize().background(Color(0xFF0E1A33))) {
         Column(
             Modifier.fillMaxSize().padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text("PATIO BASKET", color = White, fontSize = 32.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-            PixelAsset(R.drawable.ball_pixel, Modifier.size(96.dp).offset(y = bounce.dp), "Balón")
+            PixelImage(
+                remember { es.patio.basket.pixel.titleArena() },
+                Modifier.fillMaxWidth().height(168.dp),
+                "Pabellón",
+            )
+            PixelAsset(R.drawable.ball_pixel, Modifier.size(72.dp).offset(y = bounce.dp), "Balón")
             when (panel) {
                 Panel.MENU -> {
-                    Button(onClick = onContinue, enabled = canContinue, modifier = Modifier.fillMaxWidth()) { Text("Continuar") }
-                    FilledTonalButton(onClick = { confirm = true }, modifier = Modifier.fillMaxWidth()) { Text("Nueva partida") }
-                    OutlinedButton(onClick = onProfile, modifier = Modifier.fillMaxWidth()) { Text("Perfil y logros", color = White) }
-                    OutlinedButton(onClick = { panel = Panel.AJUSTES }, modifier = Modifier.fillMaxWidth()) { Text("Ajustes", color = White) }
+                    TitleButton("Continuar", onContinue, enabled = canContinue, primary = true)
+                    TitleButton("Nueva partida", { confirm = true })
+                    TitleButton("Perfil y logros", onProfile)
+                    TitleButton("Ajustes", { panel = Panel.AJUSTES })
                 }
                 Panel.NUEVA -> {
                     Text("Entrenador", color = White, fontWeight = FontWeight.SemiBold)
@@ -136,8 +153,8 @@ fun StartScreen(
                         Text("Vibración", color = White, fontSize = 16.sp)
                         Switch(checked = haptics, onCheckedChange = onHaptics)
                     }
-                    OutlinedButton(onClick = onReplay, modifier = Modifier.fillMaxWidth()) { Text("Repetir tutorial", color = White) }
-                    OutlinedButton(onClick = onReset, modifier = Modifier.fillMaxWidth()) { Text("Borrar partida", color = White) }
+                    TitleButton("Repetir tutorial", onReplay)
+                    TitleButton("Borrar partida", onReset)
                     TextButton(onClick = { panel = Panel.MENU }) { Text("Volver", color = White) }
                 }
             }
@@ -159,7 +176,12 @@ fun StartScreen(
 }
 
 @Composable
-fun TutorialOverlay(step: Int, onNext: () -> Unit, onSkip: () -> Unit) {
+fun TutorialOverlay(
+    step: Int,
+    target: androidx.compose.ui.geometry.Rect?,
+    onNext: () -> Unit,
+    onSkip: () -> Unit,
+) {
     val lines = listOf(
         "Toca el balón. Cada toque suma un poco al presupuesto del club.",
         "Este es tu quinteto. En Plantilla verás quién sale a la pista.",
@@ -167,20 +189,22 @@ fun TutorialOverlay(step: Int, onNext: () -> Unit, onSkip: () -> Unit) {
         "El resultado enseña el marcador y el dinero de la jornada.",
         "La directiva te ha marcado un puesto. Cumple y seguirás en el banquillo.",
     )
-    val spot = listOf("el balón", "el quinteto", "Jugar jornada", "el resultado", "el objetivo")
     val portrait = remember { playerPortrait("mentor", TeamPalettes.of("mentor")) }
     Box(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxSize().background(Color(0x99000000)))
-        Text(
-            "Mira ${spot[step.coerceIn(0, spot.lastIndex)]}",
-            modifier = Modifier
-                .align(Alignment.Center)
-                .clip(RoundedCornerShape(16.dp))
-                .background(Color(0xFFE07020))
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-            color = Color(0xFF1A1208),
-            fontWeight = FontWeight.Bold,
-        )
+        Canvas(
+            Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen },
+        ) {
+            drawRect(Color(0xCC000000))
+            if (target != null) {
+                drawRoundRect(
+                    color = Color.Transparent,
+                    topLeft = Offset(target.left - 8f, target.top - 8f),
+                    size = Size(target.width + 16f, target.height + 16f),
+                    cornerRadius = CornerRadius(18f, 18f),
+                    blendMode = BlendMode.Clear,
+                )
+            }
+        }
         Column(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(16.dp).clip(RoundedCornerShape(20.dp)).background(Color(0xFF12243F)).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -220,11 +244,21 @@ fun EventCard(notice: ClubNotice, onChoice: (Int) -> Unit, onDismiss: () -> Unit
             Modifier.padding(24.dp).clip(RoundedCornerShape(20.dp)).background(Color(0xFF12243F)).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text("Aviso: ${notice.title}", color = White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(
+                    imageVector = if (notice.good) Icons.Filled.ThumbUp else Icons.Filled.Warning,
+                    contentDescription = if (notice.good) "Bueno" else "Malo",
+                    tint = if (notice.good) Color(0xFF7DDEA0) else Color(0xFFFFB4AB),
+                )
+                Text("Aviso: ${notice.title}", color = White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            }
             Text(notice.body, color = White, fontSize = 16.sp)
+            if (notice.effect.isNotBlank()) {
+                Text(notice.effect, color = if (notice.good) Color(0xFF7DDEA0) else Color(0xFFFFC46B), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            }
             if (!notice.resolved && notice.choiceA != null && notice.choiceB != null) {
-                Button(onClick = { onChoice(0) }, modifier = Modifier.fillMaxWidth()) { Text(notice.choiceA) }
-                Button(onClick = { onChoice(1) }, modifier = Modifier.fillMaxWidth()) { Text(notice.choiceB) }
+                Button(onClick = { onChoice(0) }, modifier = Modifier.fillMaxWidth()) { Text("${notice.choiceA} · ${notice.effect}") }
+                Button(onClick = { onChoice(1) }, modifier = Modifier.fillMaxWidth()) { Text("${notice.choiceB} · ${notice.effectB}") }
             } else {
                 Button(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) { Text("Entendido") }
             }
@@ -245,6 +279,21 @@ fun LockNote(title: String, level: Int, onDismiss: () -> Unit) {
             Button(onClick = onDismiss) { Text("Entendido") }
         }
     }
+}
+
+@Composable
+private fun TitleButton(label: String, onClick: () -> Unit, enabled: Boolean = true, primary: Boolean = false) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.fillMaxWidth().height(52.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = if (primary) Color(0xFFE07020) else Color(0xFF16304F),
+            contentColor = Color.White,
+            disabledContainerColor = Color(0xFF1E3A5F),
+            disabledContentColor = Color(0xFFE8EEF7),
+        ),
+    ) { Text(label, fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
 }
 
 private enum class Panel { MENU, NUEVA, AJUSTES }

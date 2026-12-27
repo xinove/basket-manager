@@ -32,8 +32,12 @@ class InicioTallScreenshotTest {
 
     private fun shoot(name: String) {
         enterGame(rule)
+        if (rule.onAllNodesWithText("CONTINUAR").fetchSemanticsNodes().isNotEmpty()) {
+            rule.onNodeWithText("CONTINUAR").performClick()
+        }
         rule.waitUntil(timeoutMillis = 8_000) {
-            rule.onAllNodesWithText("Quinteto", substring = true).fetchSemanticsNodes().isNotEmpty()
+            rule.onAllNodesWithText("Quinteto", substring = true).fetchSemanticsNodes().isNotEmpty() &&
+                rule.onAllNodesWithText("CONTINUAR").fetchSemanticsNodes().isEmpty()
         }
         val bitmap = rule.onRoot().captureToImage().asAndroidBitmap()
         write(name, bitmap)
@@ -50,8 +54,12 @@ class InicioSmallScreenshotTest {
     @Test
     fun inicio() {
         enterGame(rule)
+        if (rule.onAllNodesWithText("CONTINUAR").fetchSemanticsNodes().isNotEmpty()) {
+            rule.onNodeWithText("CONTINUAR").performClick()
+        }
         rule.waitUntil(timeoutMillis = 8_000) {
-            rule.onAllNodesWithText("Quinteto", substring = true).fetchSemanticsNodes().isNotEmpty()
+            rule.onAllNodesWithText("Quinteto", substring = true).fetchSemanticsNodes().isNotEmpty() &&
+                rule.onAllNodesWithText("CONTINUAR").fetchSemanticsNodes().isEmpty()
         }
         val bitmap = rule.onRoot().captureToImage().asAndroidBitmap()
         write("inicio-720x1280", bitmap)

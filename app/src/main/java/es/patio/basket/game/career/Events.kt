@@ -30,21 +30,37 @@ enum class EventKind(
 }
 
 object Events {
+    private const val COOLDOWN = 8
+
+    fun stamp(world: World, round: Int): Int = world.seasonYear * 40 + round
+
+    fun migrate(world: World): World {
+        if (world.eventCooldowns.isNotEmpty() || world.seenEvents.isEmpty()) return world
+        val stamp = stamp(world, world.coach.matches.coerceAtLeast(1))
+        return world.copy(eventCooldowns = world.seenEvents.associateWith { stamp + 4 })
+    }
+
     fun tick(world: World, round: Int, won: Boolean, seed: Long): World {
+        if (world.pendingEventId != null && world.events.any { it.id == world.pendingEventId && !it.resolved }) {
+            return world
+        }
         val wait = if (world.nextEventIn <= 0) 3 else world.nextEventIn
         val left = wait - 1
         if (left > 0) return world.copy(nextEventIn = left)
         val random = Random(seed)
-        val kind = pick(world, won, random) ?: return world.copy(nextEventIn = 2 + random.nextInt(4))
+        val kind = pick(world, round, won, random) ?: return world.copy(nextEventIn = 2 + random.nextInt(4))
         val notice = build(world, kind, round, random)
         val applied = if (kind.choiceA == null) apply(world, kind, 0) else world
-        val reportLine = "${notice.title}. ${notice.body}"
+        val reportLine = "${notice.title}. ${notice.effect.ifBlank { notice.body }}"
         val reports = applied.weeklyReports.mapIndexed { index, report ->
             if (index == 0 && report.round == round) report.copy(notices = report.notices + reportLine, read = false) else report
         }
+        val readyAt = stamp(world, round) + COOLDOWN
         return applied.copy(
-            events = (listOf(notice) + applied.events).take(12),
+            events = trim(listOf(notice) + applied.events, notice.id.takeIf { kind.choiceA != null }),
             seenEvents = applied.seenEvents + kind.id,
+            eventCooldowns = applied.eventCooldowns + (kind.id to readyAt),
+            lastEventKind = kind.id,
             nextEventIn = 2 + random.nextInt(4),
             pendingEventId = if (kind.choiceA != null) notice.id else applied.pendingEventId,
             weeklyReports = reports,
@@ -57,8 +73,11 @@ object Events {
         if (notice.resolved) return world
         val kind = EventKind.entries.firstOrNull { it.id == notice.kind } ?: return world
         val applied = apply(world, kind, option)
+        val effect = if (option == 0) notice.effect else notice.effectB
         return applied.copy(
-            events = applied.events.map { if (it.id == eventId) it.copy(resolved = true, read = true) else it },
+            events = applied.events.map {
+                if (it.id == eventId) it.copy(resolved = true, read = true, effect = effect.ifBlank { it.effect }) else it
+            },
             pendingEventId = null,
         )
     }
@@ -72,11 +91,22 @@ object Events {
         )
     }
 
-    internal fun pick(world: World, won: Boolean, random: Random): EventKind? {
-        val open = EventKind.entries.filter { it.id !in world.seenEvents && eligible(world, it) }
+    internal fun pick(world: World, round: Int, won: Boolean, random: Random): EventKind? {
+        val now = stamp(world, round)
+        val open = EventKind.entries.filter { kind ->
+            kind.id != world.lastEventKind &&
+                (world.eventCooldowns[kind.id] ?: 0) <= now &&
+                eligible(world, kind)
+        }
         if (open.isEmpty()) return null
         val weighted = open.flatMap { kind -> List(weight(world, won, kind)) { kind } }
         return weighted[random.nextInt(weighted.size)]
+    }
+
+    private fun trim(events: List<ClubNotice>, pendingId: String?): List<ClubNotice> {
+        val pending = events.filter { !it.resolved || it.id == pendingId }
+        val rest = events.filter { it.resolved && it.id != pendingId }.take(12)
+        return (pending + rest).distinctBy { it.id }
     }
 
     private fun eligible(world: World, kind: EventKind): Boolean = when (kind) {
@@ -97,19 +127,39 @@ object Events {
 
     private fun build(world: World, kind: EventKind, round: Int, random: Random): ClubNotice {
         val body = when (kind) {
-            EventKind.REPUTACION -> "Un diario local destaca tu trabajo. La reputación sube."
-            EventKind.PREMIO -> "El ayuntamiento premia al club con un ingreso extra."
-            EventKind.VIRAL -> "Un vídeo del último partido corre por el barrio. La afición crece."
-            EventKind.PATROCINIO_BONUS -> "El patrocinador adelanta un bonus por la imagen del club."
-            EventKind.MULTA -> "La federación multa al club. Se va el 10% de la caja."
-            EventKind.IMPUESTO -> "Llega una liquidación inesperada. Se va el 10% de la caja."
-            EventKind.CALDERA -> "La caldera del pabellón se avería. La reparación se lleva el 10% de la caja."
-            EventKind.PATROCINIO_FUERA -> "Un patrocinador rompe el acuerdo y deja de pagar."
-            EventKind.ENFERMO -> "Un jugador cae con fiebre y no podrá jugar las próximas jornadas."
-            EventKind.AFICION -> "Un grupo de socios se queja en la puerta. La afición baja."
-            EventKind.PRENSA -> "La prensa pide una valoración. Hablar claro da reputación y enfada a parte de la grada."
-            EventKind.MERIENDA -> "La peña pide una merienda. Pagarla calma; negarse enfría el ambiente."
-            EventKind.DESCANSO -> "Un titular pide descanso. Dárselo baja su forma un poco y evita el desgaste; seguir igual mantiene el ritmo."
+            EventKind.REPUTACION -> "Un diario local destaca tu trabajo."
+            EventKind.PREMIO -> "El ayuntamiento premia al club."
+            EventKind.VIRAL -> "Un vídeo del último partido corre por el barrio."
+            EventKind.PATROCINIO_BONUS -> "El patrocinador adelanta un bonus."
+            EventKind.MULTA -> "La federación multa al club."
+            EventKind.IMPUESTO -> "Llega una liquidación inesperada."
+            EventKind.CALDERA -> "La caldera del pabellón se avería."
+            EventKind.PATROCINIO_FUERA -> "Un patrocinador rompe el acuerdo."
+            EventKind.ENFERMO -> "Un jugador cae con fiebre."
+            EventKind.AFICION -> "Un grupo de socios se queja en la puerta."
+            EventKind.PRENSA -> "La prensa pide una valoración."
+            EventKind.MERIENDA -> "La peña pide una merienda."
+            EventKind.DESCANSO -> "Un titular pide descanso."
+        }
+        val fine = world.moneyEuros / 10
+        val effect = when (kind) {
+            EventKind.REPUTACION -> "+3 reputación"
+            EventKind.PREMIO -> "+1.200 €"
+            EventKind.VIRAL -> "+6 afición"
+            EventKind.PATROCINIO_BONUS -> "+900 €"
+            EventKind.MULTA, EventKind.IMPUESTO, EventKind.CALDERA -> "−${fine} €"
+            EventKind.PATROCINIO_FUERA -> "Se pierde un patrocinio"
+            EventKind.ENFERMO -> "2 jornadas de baja"
+            EventKind.AFICION -> "−8 afición"
+            EventKind.PRENSA -> "+2 reputación, −3 afición"
+            EventKind.MERIENDA -> "−400 €, +5 afición"
+            EventKind.DESCANSO -> "Descanso y −2 de forma"
+        }
+        val effectB = when (kind) {
+            EventKind.PRENSA -> "Sin cambios"
+            EventKind.MERIENDA -> "−4 afición"
+            EventKind.DESCANSO -> "Sin cambios"
+            else -> ""
         }
         return ClubNotice(
             id = "${kind.id}-$round-${random.nextInt(1_000)}",
@@ -121,6 +171,9 @@ object Events {
             choiceA = kind.choiceA,
             choiceB = kind.choiceB,
             resolved = kind.choiceA == null,
+            effect = effect,
+            effectB = effectB,
+            good = kind.good,
         )
     }
 

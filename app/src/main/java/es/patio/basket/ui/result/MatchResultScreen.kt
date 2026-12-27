@@ -57,7 +57,15 @@ private val Income = Color(0xFF3DDB7A)
 private val Expense = Color(0xFFFF6B6B)
 
 @Composable
-fun MatchResultScreen(world: World, ledger: MatchdayLedger, onDismiss: () -> Unit, onTicket: (Int) -> Unit) {
+fun MatchResultScreen(
+    world: World,
+    ledger: MatchdayLedger,
+    onDismiss: () -> Unit,
+    onTicket: (Int) -> Unit,
+    tutorial: Boolean = false,
+    onTutorialNext: () -> Unit = {},
+    onTutorialSkip: () -> Unit = {},
+) {
     val user = world.userClub()
     val foe = world.tiers.flatMap { it.clubs }.firstOrNull { it.shortName == ledger.opponent }
     val homeName = if (ledger.atHome) user.shortName else ledger.opponent
@@ -169,6 +177,14 @@ fun MatchResultScreen(world: World, ledger: MatchdayLedger, onDismiss: () -> Uni
             ) {
                 Text("CONTINUAR", color = Cream, fontSize = 18.sp, textAlign = TextAlign.Center)
             }
+        }
+        if (tutorial) {
+            es.patio.basket.ui.shell.TutorialOverlay(
+                step = 3,
+                target = null,
+                onNext = onTutorialNext,
+                onSkip = onTutorialSkip,
+            )
         }
     }
 }

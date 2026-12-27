@@ -34,6 +34,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.Modifier
@@ -87,6 +90,7 @@ fun HomeScreen(
     onPlay: () -> Unit,
     onCloseSeason: () -> Unit,
     onTicket: (Int) -> Unit,
+    onAnchor: (String, androidx.compose.ui.geometry.Rect) -> Unit = { _, _ -> },
 ) {
     val club = world.userClub()
     val tier = world.userTier()
@@ -112,13 +116,19 @@ fun HomeScreen(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         ClubShield(club.shortName, crest, Modifier.size(112.dp))
-        TapBall(amount = perTap, haptics = world.haptics, onTap = onTap)
+        TapBall(
+            amount = perTap,
+            haptics = world.haptics,
+            onTap = onTap,
+            modifier = Modifier.onGloballyPositioned { onAnchor("ball", it.boundsInRoot()) },
+        )
         Column(
             Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(10.dp))
                 .background(Wood)
-                .padding(4.dp),
+                .padding(4.dp)
+                .onGloballyPositioned { onAnchor("lineup", it.boundsInRoot()) },
         ) {
             Column(
                 Modifier
@@ -149,7 +159,7 @@ fun HomeScreen(
                             Box(
                                 Modifier
                                     .fillMaxWidth()
-                                    .height(56.dp)
+                                    .height(72.dp)
                                     .clip(RoundedCornerShape(4.dp))
                                     .background(Color(0xFF1A2C4E)),
                             ) {
@@ -191,32 +201,35 @@ fun HomeScreen(
                     fontSize = 16.sp,
                     textAlign = TextAlign.Center,
                 )
-                Box(
+                Row(
                     Modifier
                         .fillMaxWidth()
-                        .background(Color(0xFFE7D3A8)),
+                        .background(Navy)
+                        .padding(vertical = 12.dp, horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
                 ) {
-                    PixelAsset(
-                        id = R.drawable.bg_media_pista,
-                        modifier = Modifier.matchParentSize().alpha(0.28f),
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                    )
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 12.dp, horizontal = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center,
-                    ) {
-                        Text("vs", color = Ink, fontSize = 18.sp)
-                        PixelImage(opponentCrest, Modifier.padding(horizontal = 10.dp).size(48.dp), opponent.shortName)
-                        Text(opponent.shortName, color = Ink, fontSize = 20.sp, textAlign = TextAlign.Center)
-                    }
+                    Text("vs", color = Color.White, fontSize = 18.sp)
+                    PixelImage(opponentCrest, Modifier.padding(horizontal = 10.dp).size(48.dp), opponent.shortName)
+                    Text(opponent.shortName, color = Color.White, fontSize = 20.sp, textAlign = TextAlign.Center)
                 }
-                TicketStepper(world, onTicket, light = true)
+                Box(Modifier.fillMaxWidth().background(Navy).padding(horizontal = 12.dp, vertical = 8.dp)) {
+                    TicketStepper(world, onTicket, light = false)
+                }
             }
         }
+        val goal = world.board.objectives.firstOrNull()?.description ?: "Cumple el objetivo de la directiva."
+        Text(
+            "Objetivo: $goal",
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(10.dp))
+                .background(Navy)
+                .padding(12.dp)
+                .onGloballyPositioned { onAnchor("goal", it.boundsInRoot()) },
+            color = Color.White,
+            fontSize = 15.sp,
+        )
     }
         if (round != null) {
             Box(
@@ -229,7 +242,8 @@ fun HomeScreen(
                     .padding(3.dp)
                     .clip(RoundedCornerShape(6.dp))
                     .background(Orange)
-                    .clickable(onClick = onPlay),
+                    .clickable(onClick = onPlay)
+                    .onGloballyPositioned { onAnchor("play", it.boundsInRoot()) },
                 contentAlignment = Alignment.Center,
             ) {
                 Text("▶  JUGAR JORNADA  ◀", color = Cream, fontSize = 20.sp, fontWeight = FontWeight.Bold)
@@ -297,13 +311,13 @@ private fun Sparkles() {
 }
 
 @Composable
-private fun TapBall(amount: Long, haptics: Boolean, onTap: () -> Unit) {
+private fun TapBall(amount: Long, haptics: Boolean, onTap: () -> Unit, modifier: Modifier = Modifier) {
     val view = LocalView.current
     val scope = rememberCoroutineScope()
     val scale = remember { Animatable(1f) }
     val floaters = remember { mutableStateListOf<Int>() }
     var nextId by remember { mutableIntStateOf(0) }
-    Box(contentAlignment = Alignment.Center) {
+    Box(modifier, contentAlignment = Alignment.Center) {
         Box(
             modifier = Modifier
                 .size(160.dp)

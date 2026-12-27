@@ -160,6 +160,8 @@ data class World(
     val seenEvents: Set<String> = emptySet(),
     val nextEventIn: Int = 0,
     val pendingEventId: String? = null,
+    val eventCooldowns: Map<String, Int> = emptyMap(),
+    val lastEventKind: String? = null,
 )
 
 @Serializable
@@ -174,6 +176,9 @@ data class ClubNotice(
     val choiceB: String? = null,
     val resolved: Boolean = true,
     val read: Boolean = false,
+    val effect: String = "",
+    val effectB: String = "",
+    val good: Boolean = true,
 )
 
 @Serializable

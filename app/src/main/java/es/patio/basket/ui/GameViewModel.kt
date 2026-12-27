@@ -42,7 +42,10 @@ class GameViewModel(private val repository: GameRepository) : ViewModel() {
 
     fun tap() = update { world -> GameActions.tap(world) }
 
-    fun playRound() = update { world -> GameActions.playNextRound(world) }
+    fun playRound() = update { world ->
+        val played = GameActions.playNextRound(world)
+        if (!world.tutorialDone && world.tutorialStep == 2) played.copy(tutorialStep = 3) else played
+    }
 
     fun setTactics(tactics: Tactics) = update { world -> GameActions.updateTactics(world, tactics) }
 
