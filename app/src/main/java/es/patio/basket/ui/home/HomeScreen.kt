@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -34,7 +35,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.draw.alpha
@@ -71,6 +71,7 @@ import es.patio.basket.pixel.jerseyNumber
 import es.patio.basket.pixel.playerPortrait
 import es.patio.basket.ui.pixel.PixelAsset
 import es.patio.basket.ui.pixel.PixelImage
+import es.patio.basket.ui.pixel.SmoothImage
 import es.patio.basket.ui.pixel.PortraitWithMarks
 import es.patio.basket.ui.scoreColor
 import es.patio.basket.ui.toEuros
@@ -91,6 +92,7 @@ fun HomeScreen(
     onCloseSeason: () -> Unit,
     onTicket: (Int) -> Unit,
     onAnchor: (String, androidx.compose.ui.geometry.Rect) -> Unit = { _, _ -> },
+    onBalls: () -> Unit = {},
 ) {
     val club = world.userClub()
     val tier = world.userTier()
@@ -111,17 +113,22 @@ fun HomeScreen(
         modifier = Modifier
             .weight(1f)
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .padding(bottom = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        ClubShield(club.shortName, crest, Modifier.size(112.dp))
+        ClubShield(club.shortName, crest, Modifier.width(132.dp))
         TapBall(
             amount = perTap,
             haptics = world.haptics,
+            ballId = world.equippedBall,
             onTap = onTap,
             modifier = Modifier.onGloballyPositioned { onAnchor("ball", it.boundsInRoot()) },
         )
+        androidx.compose.material3.TextButton(onClick = onBalls) {
+            Text("Balones", color = Color.White, fontSize = 15.sp)
+        }
         Column(
             Modifier
                 .fillMaxWidth()
@@ -262,7 +269,8 @@ fun HomeScreen(
 
 @Composable
 private fun ClubShield(name: String, crest: es.patio.basket.pixel.PixelGrid, modifier: Modifier) {
-    Box(modifier, contentAlignment = Alignment.Center) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+    Box(Modifier.size(112.dp), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val path = Path().apply {
                 moveTo(size.width * 0.5f, size.height * 0.96f)
@@ -289,14 +297,16 @@ private fun ClubShield(name: String, crest: es.patio.basket.pixel.PixelGrid, mod
             Text("★  ★  ★", color = Color(0xFFFFC44D), fontSize = 10.sp)
             Text("CB", color = Cream, fontSize = 20.sp)
             PixelImage(crest, Modifier.size(36.dp), null)
-            Text(
-                name.uppercase(),
-                color = Cream,
-                fontSize = 11.sp,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(horizontal = 18.dp),
-            )
         }
+    }
+        Text(
+            name.uppercase(),
+            color = Color.White,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 4.dp),
+        )
     }
 }
 
@@ -311,7 +321,7 @@ private fun Sparkles() {
 }
 
 @Composable
-private fun TapBall(amount: Long, haptics: Boolean, onTap: () -> Unit, modifier: Modifier = Modifier) {
+private fun TapBall(amount: Long, haptics: Boolean, ballId: String, onTap: () -> Unit, modifier: Modifier = Modifier) {
     val view = LocalView.current
     val scope = rememberCoroutineScope()
     val scale = remember { Animatable(1f) }
@@ -320,7 +330,7 @@ private fun TapBall(amount: Long, haptics: Boolean, onTap: () -> Unit, modifier:
     Box(modifier, contentAlignment = Alignment.Center) {
         Box(
             modifier = Modifier
-                .size(160.dp)
+                .size(132.dp)
                 .scale(scale.value)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
@@ -339,7 +349,8 @@ private fun TapBall(amount: Long, haptics: Boolean, onTap: () -> Unit, modifier:
                 ),
             contentAlignment = Alignment.Center,
         ) {
-            PixelAsset(R.drawable.ball_pixel, Modifier.fillMaxSize(), "Balón para sumar al presupuesto")
+            val ball = remember(ballId) { es.patio.basket.game.career.Balls.grid(ballId) }
+            SmoothImage(ball, Modifier.fillMaxSize(), "Balón para sumar al presupuesto")
         }
         floaters.forEach { id ->
             Floater(amount, onDone = { floaters.remove(id) })

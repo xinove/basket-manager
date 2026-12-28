@@ -68,14 +68,6 @@ private val Orange = Color(0xFFE07020)
 
 private const val COURT_ASPECT = 852f / 789f
 
-private val spotAnchor = mapOf(
-    Position.BASE to (0.50f to 0.64f),
-    Position.ESCOLTA to (0.78f to 0.04f),
-    Position.ALERO to (0.20f to 0.36f),
-    Position.ALA_PIVOT to (0.80f to 0.36f),
-    Position.PIVOT to (0.22f to 0.04f),
-)
-
 @Composable
 fun RosterScreen(
     world: World,
@@ -108,7 +100,7 @@ fun RosterScreen(
         item {
             Text("Plantilla", color = Cream, fontSize = 18.sp, modifier = Modifier.padding(top = 12.dp))
             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                InfoChip("${score}", scoreColor(score))
+                InfoChip("Quinteto $score", scoreColor(score))
                 InfoChip(club.players.sumOf { it.valueEuros }.toEuros(), Cream)
                 InfoChip(perTap.toEuros() + "/toque", Cream)
             }
@@ -214,41 +206,61 @@ private fun HalfCourt(
                 contentDescription = "Media pista",
                 contentScale = ContentScale.FillWidth,
             )
-            val compact = courtHeight < 330.dp
-            val cardHeight = if (compact) 108.dp else 112.dp
-            val portraitSize = if (compact) 32.dp else 46.dp
+            val gap = 8.dp
+            val labelBlock = 36.dp
+            val portraitSize = ((courtHeight - 12.dp - gap * 2) / 3f - labelBlock).coerceIn(30.dp, 48.dp)
+            val cardHeight = portraitSize + labelBlock
+            val token = (courtWidth * 0.28f).coerceIn(72.dp, 92.dp)
+            val topY = 2.dp
+            val midY = topY + cardHeight + gap
+            val botY = (courtHeight - cardHeight - 3.dp).coerceAtLeast(midY + cardHeight + gap)
             slots.forEach { slot ->
-                val (fx, fy) = spotAnchor[slot.role] ?: (0.5f to 0.5f)
                 val portrait = remember(slot.player.id, clubId) { playerPortrait(slot.player.id, colors) }
-                val token = 74.dp
+                val x = when (slot.role) {
+                    Position.PIVOT, Position.ALERO -> 4.dp
+                    Position.ESCOLTA, Position.ALA_PIVOT -> courtWidth - token - 4.dp
+                    Position.BASE -> (courtWidth - token) / 2
+                }
+                val y = when (slot.role) {
+                    Position.PIVOT, Position.ESCOLTA -> topY
+                    Position.ALERO, Position.ALA_PIVOT -> midY
+                    Position.BASE -> botY
+                }
                 Column(
                     Modifier
-                        .offset(
-                            x = (courtWidth * fx - token / 2).coerceIn(2.dp, (courtWidth - token - 2.dp).coerceAtLeast(2.dp)),
-                            y = (courtHeight * fy - 8.dp).coerceIn(2.dp, (courtHeight - cardHeight - 2.dp).coerceAtLeast(2.dp)),
-                        )
+                        .offset(x = x, y = y)
                         .width(token)
-                        .height(cardHeight)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(Color(0xF2102033))
-                        .clickable { onSpot(slot.role) }
-                        .padding(3.dp),
+                        .clickable { onSpot(slot.role) },
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Box(Modifier.size(portraitSize).clip(RoundedCornerShape(6.dp)).background(Card)) {
+                    Box(Modifier.size(portraitSize)) {
                         PortraitWithMarks(slot.player, portrait, Modifier.fillMaxSize())
                     }
-                    Text("Nº ${jerseyNumber(slot.player.id)}", color = Color.White, fontSize = 11.sp, maxLines = 1)
-                    Text("Media ${matchMedia(slot.player)}", color = Color.White, fontSize = 11.sp, maxLines = 1)
-                    Text(
-                        slot.player.lastName,
-                        modifier = Modifier.fillMaxWidth(),
-                        color = Color.White,
-                        fontSize = 11.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center,
-                    )
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(Color(0xE6102033))
+                            .padding(horizontal = 3.dp, vertical = 2.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text(
+                            "Nº ${jerseyNumber(slot.player.id)} · Media ${matchMedia(slot.player)}",
+                            color = Color.White,
+                            fontSize = 9.sp,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                        Text(
+                            slot.player.lastName,
+                            modifier = Modifier.fillMaxWidth(),
+                            color = Color.White,
+                            fontSize = 11.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
                 }
             }
         }

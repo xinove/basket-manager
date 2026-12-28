@@ -8,6 +8,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import es.patio.basket.MainActivity
 import java.io.File
 import org.junit.Rule
@@ -130,6 +131,22 @@ class ResultadoScreenshotTest {
 class ShellScreenshotTest {
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()
+
+    @Test
+    fun balones() {
+        freshGame(rule)
+        rule.onNodeWithText("Saltar").performClick()
+        rule.onNodeWithText("Balones").performClick()
+        rule.waitUntil(timeoutMillis = 8_000) {
+            rule.onAllNodesWithText("Balón de calle").fetchSemanticsNodes().isNotEmpty()
+        }
+        write("balones-1080x2400", rule.onRoot().captureToImage().asAndroidBitmap())
+        rule.onNodeWithText("Llega a la Liga Magna").performScrollTo()
+        rule.waitUntil(timeoutMillis = 8_000) {
+            rule.onAllNodesWithText("Llega a la Liga Magna").fetchSemanticsNodes().isNotEmpty()
+        }
+        write("balones-liga-1080x2400", rule.onRoot().captureToImage().asAndroidBitmap())
+    }
 
     @Test
     fun comienzo() {

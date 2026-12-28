@@ -57,6 +57,7 @@ import es.patio.basket.pixel.TeamPalettes
 import es.patio.basket.pixel.playerPortrait
 import es.patio.basket.ui.pixel.PixelAsset
 import es.patio.basket.ui.pixel.PixelImage
+import es.patio.basket.ui.pixel.SmoothImage
 import es.patio.basket.ui.theme.CourtFloor
 
 private val Ink = Color(0xFF102033)
@@ -66,6 +67,7 @@ private val White = Color.White
 fun StartScreen(
     canContinue: Boolean,
     haptics: Boolean,
+    ballId: String,
     onContinue: () -> Unit,
     onNewGame: (String, String, Int, Int) -> Unit,
     onProfile: () -> Unit,
@@ -92,12 +94,12 @@ fun StartScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text("PATIO BASKET", color = White, fontSize = 32.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-            PixelImage(
-                remember { es.patio.basket.pixel.titleArena() },
-                Modifier.fillMaxWidth().height(168.dp),
-                "Pabellón",
+            TitleCourt()
+            SmoothImage(
+                remember(ballId) { es.patio.basket.game.career.Balls.grid(ballId) },
+                Modifier.size(108.dp).offset(y = bounce.dp),
+                "Balón",
             )
-            PixelAsset(R.drawable.ball_pixel, Modifier.size(72.dp).offset(y = bounce.dp), "Balón")
             when (panel) {
                 Panel.MENU -> {
                     TitleButton("Continuar", onContinue, enabled = canContinue, primary = true)
@@ -278,6 +280,28 @@ fun LockNote(title: String, level: Int, onDismiss: () -> Unit) {
             Text("Nivel $level", color = White, fontSize = 16.sp)
             Button(onClick = onDismiss) { Text("Entendido") }
         }
+    }
+}
+
+@Composable
+private fun TitleCourt() {
+    val left = remember { playerPortrait("titulo-base", TeamPalettes.resolve("patio-sur", 0)) }
+    val right = remember { playerPortrait("titulo-pivot", TeamPalettes.resolve("patio-sur", 2)) }
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(220.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color(0xFF12243F)),
+    ) {
+        PixelAsset(
+            R.drawable.bg_media_pista,
+            Modifier.fillMaxSize(),
+            "Media pista",
+            contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+        )
+        PixelImage(left, Modifier.align(Alignment.BottomStart).padding(start = 12.dp, bottom = 8.dp).size(92.dp), "Base")
+        PixelImage(right, Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = 8.dp).size(92.dp), "Pívot")
     }
 }
 

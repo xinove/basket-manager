@@ -158,6 +158,7 @@ object GameActions {
         working = Staff.afterMatch(working, won, working.lastLedger?.atHome == true)
         working = Events.tick(working, round, won, matchSeed(working.seasonYear, "evento$round"))
         working = Unlocks.announce(beforeXp, working)
+        working = es.patio.basket.game.career.Balls.sync(working, announce = true)
         working = Retirement.announce(working)
         return CareerProgress.sync(working)
     }
@@ -171,7 +172,7 @@ object GameActions {
 
     fun closeSeason(world: World, random: Random): SeasonClose {
         val closed = Season.close(world, random)
-        return closed.copy(world = CareerProgress.sync(closed.world))
+        return closed.copy(world = CareerProgress.sync(es.patio.basket.game.career.Balls.sync(closed.world, announce = true)))
     }
 
     fun dismissToast(world: World): World = world.copy(toast = null)
@@ -214,6 +215,10 @@ object GameActions {
     fun replayTutorial(world: World): World = world.copy(tutorialDone = false, tutorialStep = 0)
 
     fun setHaptics(world: World, enabled: Boolean): World = world.copy(haptics = enabled)
+
+    fun equipBall(world: World, id: String): World = es.patio.basket.game.career.Balls.equip(world, id)
+
+    fun acknowledgeBall(world: World, equipNew: Boolean): World = es.patio.basket.game.career.Balls.acknowledge(world, equipNew)
 
     fun chooseEvent(world: World, eventId: String, option: Int): World = Events.choose(world, eventId, option)
 

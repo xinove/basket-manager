@@ -162,6 +162,10 @@ data class World(
     val pendingEventId: String? = null,
     val eventCooldowns: Map<String, Int> = emptyMap(),
     val lastEventKind: String? = null,
+    val equippedBall: String = "calle",
+    val ballManual: Boolean = false,
+    val seenBalls: Set<String> = emptySet(),
+    val ballNotice: String? = null,
 )
 
 @Serializable

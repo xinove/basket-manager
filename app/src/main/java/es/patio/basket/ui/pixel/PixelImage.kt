@@ -1,5 +1,6 @@
 package es.patio.basket.ui.pixel
 
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Canvas
@@ -64,6 +65,26 @@ fun PixelImage(
             }
         }
     }
+}
+
+@Composable
+fun SmoothImage(
+    grid: PixelGrid,
+    modifier: Modifier = Modifier,
+    contentDescription: String? = null,
+) {
+    val bitmap = remember(grid) {
+        Bitmap.createBitmap(grid.width, grid.height, Bitmap.Config.ARGB_8888).also { image ->
+            image.setPixels(grid.pixels, 0, grid.width, 0, 0, grid.width, grid.height)
+        }.asImageBitmap()
+    }
+    Image(
+        bitmap = bitmap,
+        contentDescription = contentDescription,
+        modifier = modifier,
+        contentScale = ContentScale.Fit,
+        filterQuality = FilterQuality.High,
+    )
 }
 
 @Composable
