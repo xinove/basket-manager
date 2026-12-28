@@ -166,6 +166,7 @@ data class World(
     val ballManual: Boolean = false,
     val seenBalls: Set<String> = emptySet(),
     val ballNotice: String? = null,
+    val ballNotices: List<String> = emptyList(),
 )
 
 @Serializable

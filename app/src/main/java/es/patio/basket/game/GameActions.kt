@@ -94,7 +94,8 @@ object GameActions {
         applyMarket(current) { Market.placeBid(it, auctionId, amount) }
     }
 
-    fun acceptJob(world: World, offerId: String): World = CoachCareer.accept(world, offerId)
+    fun acceptJob(world: World, offerId: String): World =
+        es.patio.basket.game.career.Balls.sync(CoachCareer.accept(world, offerId), announce = true)
 
     fun playNextRound(world: World, simulator: MatchSimulator = MatchSimulator()): World {
         val round = world.nextRoundToPlay() ?: return world

@@ -90,6 +90,7 @@ object WorldGenerator {
                 freeAgent(index, random, usedNames)
             },
             nextEventIn = 2 + random.nextInt(4),
+            equippedBall = "parche",
         )
         return Market.seedAuctions(seeded, random)
     }

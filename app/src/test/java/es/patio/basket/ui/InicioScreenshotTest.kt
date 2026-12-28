@@ -6,6 +6,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -32,14 +33,19 @@ class InicioTallScreenshotTest {
     fun plantilla() = rule.capturePlantilla("plantilla-1080x2400")
 
     private fun shoot(name: String) {
-        enterGame(rule)
-        if (rule.onAllNodesWithText("CONTINUAR").fetchSemanticsNodes().isNotEmpty()) {
-            rule.onNodeWithText("CONTINUAR").performClick()
+        freshGame(rule)
+        rule.waitUntil(timeoutMillis = 8_000) {
+            rule.onAllNodesWithText("Saltar").fetchSemanticsNodes().isNotEmpty() ||
+                rule.onAllNodesWithText("Quinteto", substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        if (rule.onAllNodesWithText("Saltar").fetchSemanticsNodes().isNotEmpty()) {
+            rule.onNodeWithText("Saltar").performClick()
         }
         rule.waitUntil(timeoutMillis = 8_000) {
             rule.onAllNodesWithText("Quinteto", substring = true).fetchSemanticsNodes().isNotEmpty() &&
                 rule.onAllNodesWithText("CONTINUAR").fetchSemanticsNodes().isEmpty()
         }
+        rule.dismissBallNotice()
         val bitmap = rule.onRoot().captureToImage().asAndroidBitmap()
         write(name, bitmap)
     }
@@ -54,14 +60,19 @@ class InicioSmallScreenshotTest {
 
     @Test
     fun inicio() {
-        enterGame(rule)
-        if (rule.onAllNodesWithText("CONTINUAR").fetchSemanticsNodes().isNotEmpty()) {
-            rule.onNodeWithText("CONTINUAR").performClick()
+        freshGame(rule)
+        rule.waitUntil(timeoutMillis = 8_000) {
+            rule.onAllNodesWithText("Saltar").fetchSemanticsNodes().isNotEmpty() ||
+                rule.onAllNodesWithText("Quinteto", substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        if (rule.onAllNodesWithText("Saltar").fetchSemanticsNodes().isNotEmpty()) {
+            rule.onNodeWithText("Saltar").performClick()
         }
         rule.waitUntil(timeoutMillis = 8_000) {
             rule.onAllNodesWithText("Quinteto", substring = true).fetchSemanticsNodes().isNotEmpty() &&
                 rule.onAllNodesWithText("CONTINUAR").fetchSemanticsNodes().isEmpty()
         }
+        rule.dismissBallNotice()
         val bitmap = rule.onRoot().captureToImage().asAndroidBitmap()
         write("inicio-720x1280", bitmap)
         rule.onNodeWithText("JUGAR JORNADA", substring = true).performClick()
@@ -101,6 +112,7 @@ private fun androidx.compose.ui.test.junit4.AndroidComposeTestRule<*, *>.capture
     waitUntil(timeoutMillis = 8_000) {
         onAllNodesWithText("BASES").fetchSemanticsNodes().isNotEmpty()
     }
+    dismissBallNotice()
     write(name, onRoot().captureToImage().asAndroidBitmap())
 }
 
@@ -143,13 +155,29 @@ class ShellSmallScreenshotTest {
     @Test
     fun balones() {
         freshGame(rule)
-        rule.onNodeWithText("Saltar").performClick()
-        rule.onNodeWithText("Balones").performClick()
         rule.waitUntil(timeoutMillis = 8_000) {
-            rule.onAllNodesWithText("Balón de calle").fetchSemanticsNodes().isNotEmpty()
+            rule.onAllNodesWithText("Saltar").fetchSemanticsNodes().isNotEmpty() ||
+                rule.onAllNodesWithText("Balones").fetchSemanticsNodes().isNotEmpty()
+        }
+        if (rule.onAllNodesWithText("Saltar").fetchSemanticsNodes().isNotEmpty()) {
+            rule.onNodeWithText("Saltar").performClick()
+        }
+        rule.waitUntil(timeoutMillis = 8_000) {
+            rule.onAllNodesWithText("Balones").fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onNodeWithText("Balones").performScrollTo().performClick()
+        rule.waitUntil(timeoutMillis = 8_000) {
+            rule.onAllNodesWithText("Balón con parche").fetchSemanticsNodes().isNotEmpty()
         }
         write("balones-720x1280", rule.onRoot().captureToImage().asAndroidBitmap())
-        rule.onNodeWithText("Llega a la Liga Magna").performScrollTo()
+        rule.onNodeWithText("Ligas").performClick()
+        rule.waitUntil(timeoutMillis = 8_000) {
+            rule.onAllNodesWithText("Liga Autonómica").fetchSemanticsNodes().isNotEmpty() &&
+                rule.onAllNodesWithText("Balón con parche").fetchSemanticsNodes().isEmpty()
+        }
+        write("balones-ligas-720x1280", rule.onRoot().captureToImage().asAndroidBitmap())
+        rule.onNodeWithText("Todos").performClick()
+        rule.onNodeWithContentDescription("Fin de la colección").performScrollTo()
         rule.waitUntil(timeoutMillis = 8_000) {
             rule.onAllNodesWithText("Llega a la Liga Magna").fetchSemanticsNodes().isNotEmpty()
         }
@@ -170,10 +198,17 @@ class ShellScreenshotTest {
         rule.onNodeWithText("Saltar").performClick()
         rule.onNodeWithText("Balones").performClick()
         rule.waitUntil(timeoutMillis = 8_000) {
-            rule.onAllNodesWithText("Balón de calle").fetchSemanticsNodes().isNotEmpty()
+            rule.onAllNodesWithText("Balón con parche").fetchSemanticsNodes().isNotEmpty()
         }
         write("balones-1080x2400", rule.onRoot().captureToImage().asAndroidBitmap())
-        rule.onNodeWithText("Llega a la Liga Magna").performScrollTo()
+        rule.onNodeWithText("Ligas").performClick()
+        rule.waitUntil(timeoutMillis = 8_000) {
+            rule.onAllNodesWithText("Liga Autonómica").fetchSemanticsNodes().isNotEmpty() &&
+                rule.onAllNodesWithText("Balón con parche").fetchSemanticsNodes().isEmpty()
+        }
+        write("balones-ligas-1080x2400", rule.onRoot().captureToImage().asAndroidBitmap())
+        rule.onNodeWithText("Todos").performClick()
+        rule.onNodeWithContentDescription("Fin de la colección").performScrollTo()
         rule.waitUntil(timeoutMillis = 8_000) {
             rule.onAllNodesWithText("Llega a la Liga Magna").fetchSemanticsNodes().isNotEmpty()
         }
@@ -270,7 +305,7 @@ private fun freshGame(rule: androidx.compose.ui.test.junit4.AndroidComposeTestRu
     rule.waitUntil(timeoutMillis = 8_000) {
         rule.onAllNodesWithText("Empezar").fetchSemanticsNodes().isNotEmpty()
     }
-    rule.onNodeWithText("Empezar").performClick()
+    rule.onNodeWithText("Empezar").performScrollTo().performClick()
 }
 
 private fun enterGame(rule: androidx.compose.ui.test.junit4.AndroidComposeTestRule<*, *>) {
@@ -284,6 +319,17 @@ private fun enterGame(rule: androidx.compose.ui.test.junit4.AndroidComposeTestRu
     }
     if (rule.onAllNodesWithText("Saltar").fetchSemanticsNodes().isNotEmpty()) {
         rule.onNodeWithText("Saltar").performClick()
+    }
+}
+
+private fun androidx.compose.ui.test.junit4.AndroidComposeTestRule<*, *>.dismissBallNotice() {
+    val grouped = onAllNodesWithText("Nuevos balones").fetchSemanticsNodes().isNotEmpty()
+    val single = onAllNodesWithText("Nuevo balón", substring = true).fetchSemanticsNodes().isNotEmpty()
+    if (!grouped && !single) return
+    if (onAllNodesWithText("Seguir").fetchSemanticsNodes().isNotEmpty()) {
+        onNodeWithText("Seguir").performClick()
+    } else if (onAllNodesWithText("Seguir con el actual").fetchSemanticsNodes().isNotEmpty()) {
+        onNodeWithText("Seguir con el actual").performClick()
     }
 }
 

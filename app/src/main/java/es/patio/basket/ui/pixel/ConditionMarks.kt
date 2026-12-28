@@ -24,12 +24,12 @@ fun ConditionMarks(player: Player, modifier: Modifier = Modifier) {
     val down = remember { markDown().tintMarks(argb(232, 120, 32), argb(255, 214, 150)) }
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         if (injured) {
-            PixelImage(cross, Modifier.size(12.dp), "Lesión o sanción")
+            PixelImage(cross, Modifier.size(14.dp), "Lesión o sanción")
         }
         if (player.formTrend > 0) {
-            PixelImage(up, Modifier.size(12.dp), "Media al alza")
+            PixelImage(up, Modifier.size(14.dp), "Media al alza")
         } else if (player.formTrend < 0) {
-            PixelImage(down, Modifier.size(12.dp), "Media a la baja")
+            PixelImage(down, Modifier.size(14.dp), "Media a la baja")
         }
     }
 }

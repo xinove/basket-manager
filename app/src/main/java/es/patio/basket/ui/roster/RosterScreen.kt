@@ -207,12 +207,13 @@ private fun HalfCourt(
                 contentScale = ContentScale.FillWidth,
             )
             val gap = 6.dp
-            val labelBlock = 40.dp
+            val labelBlock = 34.dp
             val bottomInset = 10.dp
-            val portraitSize = ((courtHeight - bottomInset - 4.dp - gap * 2) / 3f - labelBlock).coerceIn(48.dp, 72.dp)
+            val topY = 8.dp
+            val fittedPortrait = (courtHeight - topY - bottomInset - gap * 2) / 3f - labelBlock
+            val portraitSize = fittedPortrait.coerceIn(48.dp, 86.dp)
             val cardHeight = portraitSize + labelBlock
-            val token = (courtWidth * 0.30f).coerceIn(84.dp, 108.dp)
-            val topY = 3.dp
+            val token = (courtWidth * 0.32f).coerceIn(92.dp, 118.dp)
             val midY = topY + cardHeight + gap
             val botY = courtHeight - cardHeight - bottomInset
             slots.forEach { slot ->
@@ -242,7 +243,7 @@ private fun HalfCourt(
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(6.dp))
                             .background(Color(0xE6102033))
-                            .padding(horizontal = 3.dp, vertical = 2.dp),
+                            .padding(horizontal = 3.dp, vertical = 1.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Text(

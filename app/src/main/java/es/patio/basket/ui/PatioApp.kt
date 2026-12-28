@@ -345,9 +345,10 @@ fun PatioApp(viewModel: GameViewModel) {
             onDismiss = { viewModel.dismissEvent(notice.id) },
         )
     }
-    if (world.lastLedger == null && world.unlockNotice == null && world.ballNotice != null) {
+    val ballNotices = es.patio.basket.game.career.Balls.pending(world)
+    if (world.lastLedger == null && world.unlockNotice == null && ballNotices.isNotEmpty()) {
         es.patio.basket.ui.balls.BallUnlockCard(
-            ballId = world.ballNotice,
+            ballIds = ballNotices,
             manual = world.ballManual,
             onEquip = { viewModel.acknowledgeBall(true) },
             onKeep = { viewModel.acknowledgeBall(false) },
