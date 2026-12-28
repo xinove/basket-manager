@@ -57,7 +57,6 @@ import es.patio.basket.pixel.TeamPalettes
 import es.patio.basket.pixel.playerPortrait
 import es.patio.basket.ui.pixel.PixelAsset
 import es.patio.basket.ui.pixel.PixelImage
-import es.patio.basket.ui.pixel.SmoothImage
 import es.patio.basket.ui.theme.CourtFloor
 
 private val Ink = Color(0xFF102033)
@@ -95,9 +94,9 @@ fun StartScreen(
         ) {
             Text("PATIO BASKET", color = White, fontSize = 32.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
             TitleCourt()
-            SmoothImage(
-                remember(ballId) { es.patio.basket.game.career.Balls.grid(ballId) },
-                Modifier.size(108.dp).offset(y = bounce.dp),
+            es.patio.basket.ui.balls.BallImage(
+                ballId,
+                Modifier.size(120.dp).offset(y = bounce.dp),
                 "Balón",
             )
             when (panel) {
@@ -291,8 +290,7 @@ private fun TitleCourt() {
         Modifier
             .fillMaxWidth()
             .height(220.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(Color(0xFF12243F)),
+            .clip(RoundedCornerShape(16.dp)),
     ) {
         PixelAsset(
             R.drawable.bg_media_pista,
@@ -300,8 +298,8 @@ private fun TitleCourt() {
             "Media pista",
             contentScale = androidx.compose.ui.layout.ContentScale.Fit,
         )
-        PixelImage(left, Modifier.align(Alignment.BottomStart).padding(start = 12.dp, bottom = 8.dp).size(92.dp), "Base")
-        PixelImage(right, Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = 8.dp).size(92.dp), "Pívot")
+        PixelImage(left, Modifier.align(Alignment.BottomStart).padding(start = 28.dp, bottom = 10.dp).size(96.dp), "Base", fit = true)
+        PixelImage(right, Modifier.align(Alignment.BottomEnd).padding(end = 28.dp, bottom = 10.dp).size(96.dp), "Pívot", fit = true)
     }
 }
 

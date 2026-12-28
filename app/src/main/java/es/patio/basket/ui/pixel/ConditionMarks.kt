@@ -41,10 +41,10 @@ fun PortraitWithMarks(
     modifier: Modifier = Modifier,
 ) {
     Box(modifier) {
-        PixelImage(portrait, Modifier.fillMaxSize(), player.fullName)
+        PixelImage(portrait, Modifier.fillMaxSize(), player.fullName, fit = true)
         ConditionMarks(
             player,
-            Modifier.align(Alignment.TopEnd),
+            Modifier.align(Alignment.TopCenter),
         )
     }
 }

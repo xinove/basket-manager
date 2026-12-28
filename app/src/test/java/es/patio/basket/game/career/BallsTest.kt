@@ -32,12 +32,26 @@ class BallsTest {
     }
 
     @Test
-    fun cada_balon_genera_un_dibujo_distinto() {
-        val first = Balls.grid("calle")
-        val other = Balls.grid("magna")
-        assertEquals(192, first.width)
-        assertEquals(0, first.pixels[0] ushr 24)
-        assertFalse(first.pixels.contentEquals(other.pixels))
-        assertTrue(first.pixels.any { (it ushr 24) == 0 })
+    fun un_balon_de_liga_sigue_abierto_tras_bajar_de_categoria() {
+        val saved = Balls.migrate(WorldGenerator.create(Random(3))).copy(
+            seenBalls = setOf("calle", "patio", "autonomica"),
+            equippedBall = "autonomica",
+            ballManual = true,
+            ballNotice = "goma",
+        )
+        assertFalse(Balls.earned(saved, Balls.def("autonomica")))
+        assertTrue(Balls.unlocked(saved, Balls.def("autonomica")))
+        val loaded = Balls.migrate(saved)
+        assertTrue("autonomica" in loaded.seenBalls)
+        assertEquals("goma", loaded.ballNotice)
+        assertEquals("autonomica", loaded.equippedBall)
+    }
+
+    @Test
+    fun la_coleccion_tiene_los_diez_balones() {
+        assertEquals(
+            listOf("calle", "goma", "composite", "cuero", "patio", "autonomica", "nacional", "plata", "oro", "magna"),
+            Balls.catalog.map { it.id },
+        )
     }
 }

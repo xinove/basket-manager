@@ -127,6 +127,38 @@ class ResultadoScreenshotTest {
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [33], qualifiers = "w360dp-h640dp-xhdpi")
+class ShellSmallScreenshotTest {
+    @get:Rule
+    val rule = createAndroidComposeRule<MainActivity>()
+
+    @Test
+    fun comienzo() {
+        rule.waitUntil(timeoutMillis = 8_000) {
+            rule.onAllNodesWithText("PATIO BASKET").fetchSemanticsNodes().isNotEmpty()
+        }
+        write("comienzo-720x1280", rule.onRoot().captureToImage().asAndroidBitmap())
+    }
+
+    @Test
+    fun balones() {
+        freshGame(rule)
+        rule.onNodeWithText("Saltar").performClick()
+        rule.onNodeWithText("Balones").performClick()
+        rule.waitUntil(timeoutMillis = 8_000) {
+            rule.onAllNodesWithText("Balón de calle").fetchSemanticsNodes().isNotEmpty()
+        }
+        write("balones-720x1280", rule.onRoot().captureToImage().asAndroidBitmap())
+        rule.onNodeWithText("Llega a la Liga Magna").performScrollTo()
+        rule.waitUntil(timeoutMillis = 8_000) {
+            rule.onAllNodesWithText("Llega a la Liga Magna").fetchSemanticsNodes().isNotEmpty()
+        }
+        write("balones-liga-720x1280", rule.onRoot().captureToImage().asAndroidBitmap())
+    }
+}
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [33], qualifiers = "w411dp-h914dp-420dpi")
 class ShellScreenshotTest {
     @get:Rule

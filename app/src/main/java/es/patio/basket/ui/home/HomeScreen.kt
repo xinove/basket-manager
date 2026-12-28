@@ -71,7 +71,6 @@ import es.patio.basket.pixel.jerseyNumber
 import es.patio.basket.pixel.playerPortrait
 import es.patio.basket.ui.pixel.PixelAsset
 import es.patio.basket.ui.pixel.PixelImage
-import es.patio.basket.ui.pixel.SmoothImage
 import es.patio.basket.ui.pixel.PortraitWithMarks
 import es.patio.basket.ui.scoreColor
 import es.patio.basket.ui.toEuros
@@ -126,7 +125,13 @@ fun HomeScreen(
             onTap = onTap,
             modifier = Modifier.onGloballyPositioned { onAnchor("ball", it.boundsInRoot()) },
         )
-        androidx.compose.material3.TextButton(onClick = onBalls) {
+        androidx.compose.material3.Button(
+            onClick = onBalls,
+            colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                containerColor = Color(0xFF1E3A5F),
+                contentColor = Color.White,
+            ),
+        ) {
             Text("Balones", color = Color.White, fontSize = 15.sp)
         }
         Column(
@@ -330,7 +335,7 @@ private fun TapBall(amount: Long, haptics: Boolean, ballId: String, onTap: () ->
     Box(modifier, contentAlignment = Alignment.Center) {
         Box(
             modifier = Modifier
-                .size(132.dp)
+                .size(156.dp)
                 .scale(scale.value)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
@@ -349,8 +354,7 @@ private fun TapBall(amount: Long, haptics: Boolean, ballId: String, onTap: () ->
                 ),
             contentAlignment = Alignment.Center,
         ) {
-            val ball = remember(ballId) { es.patio.basket.game.career.Balls.grid(ballId) }
-            SmoothImage(ball, Modifier.fillMaxSize(), "Balón para sumar al presupuesto")
+            es.patio.basket.ui.balls.BallImage(ballId, Modifier.fillMaxSize(), "Balón para sumar al presupuesto")
         }
         floaters.forEach { id ->
             Floater(amount, onDone = { floaters.remove(id) })

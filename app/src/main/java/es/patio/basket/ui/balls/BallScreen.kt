@@ -14,7 +14,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -24,7 +23,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import es.patio.basket.game.career.Balls
 import es.patio.basket.game.model.World
-import es.patio.basket.ui.pixel.SmoothImage
 import es.patio.basket.ui.theme.arcadeCard
 
 @Composable
@@ -38,13 +36,12 @@ fun BallScreen(world: World, onEquip: (String) -> Unit, onBack: () -> Unit) {
         Text("Elige un balón desbloqueado. Los cerrados muestran cómo conseguirlos.", color = Color(0xFFE8EEF7), fontSize = 14.sp)
         Balls.catalog.forEach { ball ->
             val open = Balls.unlocked(world, ball)
-            val grid = remember(ball.id) { Balls.grid(ball.id) }
             Row(
                 Modifier.fillMaxWidth().arcadeCard().padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                SmoothImage(grid, Modifier.size(88.dp).alpha(if (open) 1f else 0.72f), ball.title)
+                BallImage(ball.id, Modifier.size(88.dp).alpha(if (open) 1f else 0.72f), ball.title)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(ball.title, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                     Text(ball.line, color = Color(0xFFE8EEF7), fontSize = 13.sp)
@@ -63,7 +60,6 @@ fun BallScreen(world: World, onEquip: (String) -> Unit, onBack: () -> Unit) {
 @Composable
 fun BallUnlockCard(ballId: String, manual: Boolean, onEquip: () -> Unit, onKeep: () -> Unit) {
     val ball = Balls.def(ballId)
-    val grid = remember(ballId) { Balls.grid(ballId) }
     androidx.compose.foundation.layout.Box(
         Modifier.fillMaxSize().background(Color(0x99000000)),
         contentAlignment = Alignment.Center,
@@ -73,7 +69,7 @@ fun BallUnlockCard(ballId: String, manual: Boolean, onEquip: () -> Unit, onKeep:
             verticalArrangement = Arrangement.spacedBy(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            SmoothImage(grid, Modifier.size(112.dp), ball.title)
+            BallImage(ballId, Modifier.size(112.dp), ball.title)
             Text("Nuevo balón: ${ball.title}", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
             Text(ball.line, color = Color.White, fontSize = 15.sp)
             if (manual) {

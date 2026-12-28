@@ -206,14 +206,15 @@ private fun HalfCourt(
                 contentDescription = "Media pista",
                 contentScale = ContentScale.FillWidth,
             )
-            val gap = 8.dp
-            val labelBlock = 36.dp
-            val portraitSize = ((courtHeight - 12.dp - gap * 2) / 3f - labelBlock).coerceIn(30.dp, 48.dp)
+            val gap = 6.dp
+            val labelBlock = 40.dp
+            val bottomInset = 10.dp
+            val portraitSize = ((courtHeight - bottomInset - 4.dp - gap * 2) / 3f - labelBlock).coerceIn(48.dp, 72.dp)
             val cardHeight = portraitSize + labelBlock
-            val token = (courtWidth * 0.28f).coerceIn(72.dp, 92.dp)
-            val topY = 2.dp
+            val token = (courtWidth * 0.30f).coerceIn(84.dp, 108.dp)
+            val topY = 3.dp
             val midY = topY + cardHeight + gap
-            val botY = (courtHeight - cardHeight - 3.dp).coerceAtLeast(midY + cardHeight + gap)
+            val botY = courtHeight - cardHeight - bottomInset
             slots.forEach { slot ->
                 val portrait = remember(slot.player.id, clubId) { playerPortrait(slot.player.id, colors) }
                 val x = when (slot.role) {
