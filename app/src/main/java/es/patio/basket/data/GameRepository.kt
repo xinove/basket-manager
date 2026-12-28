@@ -37,8 +37,10 @@ class GameRepository(private val dataStore: DataStore<Preferences>) {
                 LoadedGame(persistNewGame(), RESET_NOTICE)
             } else {
                 LoadedGame(
-                    es.patio.basket.game.career.Events.migrate(
-                        es.patio.basket.game.career.Unlocks.migrate(saved.world),
+                    es.patio.basket.game.career.Balls.migrate(
+                        es.patio.basket.game.career.Events.migrate(
+                            es.patio.basket.game.career.Unlocks.migrate(saved.world),
+                        ),
                     ),
                     null,
                 )
@@ -54,7 +56,7 @@ class GameRepository(private val dataStore: DataStore<Preferences>) {
     }
 
     private suspend fun persistNewGame(): World {
-        val created = WorldGenerator.create(Random(System.currentTimeMillis()))
+        val created = es.patio.basket.game.career.Balls.migrate(WorldGenerator.create(Random(System.currentTimeMillis())))
         save(created)
         return created
     }

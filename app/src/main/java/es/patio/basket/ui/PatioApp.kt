@@ -78,6 +78,7 @@ private enum class Destination(val label: String, val icon: ImageVector) {
     MERCADO("Mercado", Icons.Filled.Storefront),
     INSTALACIONES("Obras", Icons.Filled.Apartment),
     ENTRENADOR("Míster", Icons.Filled.SportsBasketball),
+    BALONES("Balones", Icons.Filled.SportsBasketball),
     BANDEJA("Bandeja", Icons.Filled.Home),
     PERFIL("Perfil", Icons.Filled.Home),
 }
@@ -96,6 +97,7 @@ fun PatioApp(viewModel: GameViewModel) {
         StartScreen(
             canContinue = true,
             haptics = world.haptics,
+            ballId = world.equippedBall,
             onContinue = viewModel::continueGame,
             onNewGame = viewModel::startCareer,
             onProfile = {
@@ -194,6 +196,7 @@ fun PatioApp(viewModel: GameViewModel) {
                     onCloseSeason = viewModel::closeSeason,
                     onTicket = viewModel::setTicket,
                     onAnchor = { key, rect -> anchors[key] = rect },
+                    onBalls = { destinationName = Destination.BALONES.name },
                 )
                 Destination.PLANTILLA -> RosterScreen(
                     world = world,
@@ -233,6 +236,11 @@ fun PatioApp(viewModel: GameViewModel) {
                     onAcceptJob = viewModel::acceptJob,
                     onProfile = { destinationName = Destination.PERFIL.name },
                     onHire = viewModel::hireAide,
+                    onBack = { destinationName = Destination.INICIO.name },
+                )
+                Destination.BALONES -> es.patio.basket.ui.balls.BallScreen(
+                    world = world,
+                    onEquip = viewModel::equipBall,
                     onBack = { destinationName = Destination.INICIO.name },
                 )
                 Destination.PERFIL -> es.patio.basket.ui.coach.ProfileScreen(
@@ -335,6 +343,15 @@ fun PatioApp(viewModel: GameViewModel) {
             notice = notice,
             onChoice = { option -> viewModel.chooseEvent(notice.id, option) },
             onDismiss = { viewModel.dismissEvent(notice.id) },
+        )
+    }
+    val ballNotices = es.patio.basket.game.career.Balls.pending(world)
+    if (world.lastLedger == null && world.unlockNotice == null && ballNotices.isNotEmpty()) {
+        es.patio.basket.ui.balls.BallUnlockCard(
+            ballIds = ballNotices,
+            manual = world.ballManual,
+            onEquip = { viewModel.acknowledgeBall(true) },
+            onKeep = { viewModel.acknowledgeBall(false) },
         )
     }
     lock?.let { gate ->

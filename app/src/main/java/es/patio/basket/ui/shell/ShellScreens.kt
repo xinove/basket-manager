@@ -9,6 +9,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,7 +18,10 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material.icons.filled.Warning
@@ -48,6 +52,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import es.patio.basket.R
@@ -66,6 +71,7 @@ private val White = Color.White
 fun StartScreen(
     canContinue: Boolean,
     haptics: Boolean,
+    ballId: String,
     onContinue: () -> Unit,
     onNewGame: (String, String, Int, Int) -> Unit,
     onProfile: () -> Unit,
@@ -86,18 +92,20 @@ fun StartScreen(
         label = "bounce",
     )
     Box(Modifier.fillMaxSize().background(Color(0xFF0E1A33))) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+        val compact = maxHeight < 700.dp
         Column(
-            Modifier.fillMaxSize().padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(if (compact) 16.dp else 24.dp),
+            verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text("PATIO BASKET", color = White, fontSize = 32.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-            PixelImage(
-                remember { es.patio.basket.pixel.titleArena() },
-                Modifier.fillMaxWidth().height(168.dp),
-                "Pabellón",
+            TitleCourt(if (compact) 156.dp else 220.dp, if (compact) 72.dp else 96.dp)
+            es.patio.basket.ui.balls.BallImage(
+                ballId,
+                Modifier.size(if (compact) 92.dp else 120.dp).offset(y = bounce.dp),
+                "Balón",
             )
-            PixelAsset(R.drawable.ball_pixel, Modifier.size(72.dp).offset(y = bounce.dp), "Balón")
             when (panel) {
                 Panel.MENU -> {
                     TitleButton("Continuar", onContinue, enabled = canContinue, primary = true)
@@ -107,21 +115,21 @@ fun StartScreen(
                 }
                 Panel.NUEVA -> {
                     Text("Entrenador", color = White, fontWeight = FontWeight.SemiBold)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf("Jesús", "Ana", "Lucía", "Marc").forEach { option ->
-                            FilledTonalButton(onClick = { name = option }) { Text(option) }
+                            FilledTonalButton(onClick = { name = option }) { Text(option, maxLines = 1) }
                         }
                     }
                     Text("Club", color = White)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf("CB Patio Sur", "CB Encina", "CB Roble").forEach { option ->
                             FilledTonalButton(onClick = { club = option }) {
-                                Text(option, fontWeight = if (club == option) FontWeight.Bold else FontWeight.Normal)
+                                Text(option, fontWeight = if (club == option) FontWeight.Bold else FontWeight.Normal, maxLines = 1)
                             }
                         }
                     }
                     Text("Colores", color = White)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf("Naranja", "Verde", "Granate").forEachIndexed { index, label ->
                             FilledTonalButton(onClick = { preset = index }) {
                                 Text(label, fontWeight = if (preset == index) FontWeight.Bold else FontWeight.Normal)
@@ -158,6 +166,7 @@ fun StartScreen(
                     TextButton(onClick = { panel = Panel.MENU }) { Text("Volver", color = White) }
                 }
             }
+        }
         }
         if (confirm) {
             Column(
@@ -278,6 +287,27 @@ fun LockNote(title: String, level: Int, onDismiss: () -> Unit) {
             Text("Nivel $level", color = White, fontSize = 16.sp)
             Button(onClick = onDismiss) { Text("Entendido") }
         }
+    }
+}
+
+@Composable
+private fun TitleCourt(height: Dp, character: Dp) {
+    val left = remember { playerPortrait("titulo-base", TeamPalettes.resolve("patio-sur", 0)) }
+    val right = remember { playerPortrait("titulo-pivot", TeamPalettes.resolve("patio-sur", 2)) }
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(height)
+            .clip(RoundedCornerShape(16.dp)),
+    ) {
+        PixelAsset(
+            R.drawable.bg_media_pista,
+            Modifier.fillMaxSize(),
+            "Media pista",
+            contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+        )
+        PixelImage(left, Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = 8.dp).size(character), "Base", fit = true)
+        PixelImage(right, Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 8.dp).size(character), "Pívot", fit = true)
     }
 }
 

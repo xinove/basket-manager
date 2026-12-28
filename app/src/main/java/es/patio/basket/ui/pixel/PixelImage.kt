@@ -1,5 +1,6 @@
 package es.patio.basket.ui.pixel
 
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Canvas
@@ -33,6 +34,7 @@ fun PixelImage(
     grid: PixelGrid,
     modifier: Modifier = Modifier,
     contentDescription: String? = null,
+    fit: Boolean = false,
 ) {
     val described = if (contentDescription == null) {
         modifier
@@ -40,7 +42,8 @@ fun PixelImage(
         modifier.semantics { this.contentDescription = contentDescription }
     }
     Canvas(described) {
-        val scale = floor(min(size.width / grid.width, size.height / grid.height)).coerceAtLeast(1f)
+        val fitted = min(size.width / grid.width, size.height / grid.height)
+        val scale = if (fit) fitted else floor(fitted).coerceAtLeast(1f)
         val left = floor((size.width - scale * grid.width) / 2f)
         val top = floor((size.height - scale * grid.height) / 2f)
         for (y in 0 until grid.height) {
@@ -64,6 +67,45 @@ fun PixelImage(
             }
         }
     }
+}
+
+@Composable
+fun SmoothImage(
+    grid: PixelGrid,
+    modifier: Modifier = Modifier,
+    contentDescription: String? = null,
+) {
+    val bitmap = remember(grid) {
+        Bitmap.createBitmap(grid.width, grid.height, Bitmap.Config.ARGB_8888).also { image ->
+            image.setPixels(grid.pixels, 0, grid.width, 0, 0, grid.width, grid.height)
+        }.asImageBitmap()
+    }
+    Image(
+        bitmap = bitmap,
+        contentDescription = contentDescription,
+        modifier = modifier,
+        contentScale = ContentScale.Fit,
+        filterQuality = FilterQuality.High,
+    )
+}
+
+@Composable
+fun SmoothAsset(
+    @DrawableRes id: Int,
+    modifier: Modifier = Modifier,
+    contentDescription: String? = null,
+) {
+    val context = LocalContext.current
+    val bitmap = remember(id) {
+        BitmapFactory.decodeResource(context.resources, id).asImageBitmap()
+    }
+    Image(
+        bitmap = bitmap,
+        contentDescription = contentDescription,
+        modifier = modifier,
+        contentScale = ContentScale.Fit,
+        filterQuality = FilterQuality.High,
+    )
 }
 
 @Composable

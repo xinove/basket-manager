@@ -144,8 +144,9 @@ class GameViewModel(private val repository: GameRepository) : ViewModel() {
                 },
             )
         }
-        latest = created
-        _state.value = GameUiState(world = created, loading = false, atTitle = false)
+        val ready = es.patio.basket.game.career.Balls.migrate(created)
+        latest = ready
+        _state.value = GameUiState(world = ready, loading = false, atTitle = false)
         persist()
     }
 
@@ -167,6 +168,10 @@ class GameViewModel(private val repository: GameRepository) : ViewModel() {
     fun setHaptics(enabled: Boolean) = update { GameActions.setHaptics(it, enabled) }
 
     fun chooseEvent(id: String, option: Int) = update { GameActions.chooseEvent(it, id, option) }
+
+    fun equipBall(id: String) = update { GameActions.equipBall(it, id) }
+
+    fun acknowledgeBall(equipNew: Boolean) = update { GameActions.acknowledgeBall(it, equipNew) }
 
     fun dismissEvent(id: String) = update { GameActions.dismissEvent(it, id) }
 
